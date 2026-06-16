@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CCA-F: Context Management</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f1117;color:#e2e8f0;min-height:100vh;padding:20px;}
+  a.back{display:inline-block;font-size:0.75rem;color:#f87171;text-decoration:none;margin-bottom:16px;}
+  a.back:hover{text-decoration:underline;}
+  header{text-align:center;margin-bottom:20px;}
+  header h1{font-size:1.4rem;color:#fca5a5;letter-spacing:0.04em;}
+  header p{font-size:0.8rem;color:#64748b;margin-top:4px;}
+  .tabs{display:flex;gap:8px;justify-content:center;margin-bottom:20px;flex-wrap:wrap;}
+  .tab{padding:7px 16px;border-radius:20px;border:1px solid #334155;font-size:0.78rem;cursor:pointer;transition:all 0.2s;background:#1e2130;color:#94a3b8;}
+  .tab.active{background:#f87171;color:#000;border-color:#f87171;font-weight:700;}
+  .layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:1060px;margin:0 auto;}
+  .flow{background:#1e2130;border-radius:16px;padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:0;min-height:460px;}
+
+  /* context window visual */
+  .ctx-window{width:200px;height:240px;background:#0f1117;border:2px solid #334155;border-radius:10px;position:relative;overflow:hidden;margin:8px 0;}
+  .ctx-segment{width:100%;position:absolute;left:0;transition:all 0.5s;display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:600;letter-spacing:0.04em;}
+  .ctx-label{font-size:0.6rem;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;margin-top:4px;text-align:center;}
+
+  /* attention bar chart */
+  .attn-chart{width:100%;display:flex;gap:2px;align-items:flex-end;height:100px;margin:8px 0;}
+  .attn-bar{flex:1;border-radius:2px 2px 0 0;transition:all 0.5s;position:relative;}
+  .attn-bar .blabel{position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);font-size:0.55rem;color:#64748b;white-space:nowrap;}
+
+  .right{display:flex;flex-direction:column;gap:14px;}
+  .info-card{background:#1e2130;border-radius:12px;padding:18px 20px;border-left:4px solid #f87171;min-height:130px;}
+  .info-card h3{font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;opacity:0.45;margin-bottom:8px;}
+  .info-card .phase{font-size:1.05rem;font-weight:700;margin-bottom:6px;color:#fca5a5;}
+  .info-card .desc{font-size:0.8rem;line-height:1.6;color:#94a3b8;}
+  .info-card .code{margin-top:10px;background:#0f1117;border-radius:6px;padding:8px 12px;font-family:'Courier New',monospace;font-size:0.72rem;color:#7dd3fc;line-height:1.5;white-space:pre;}
+  .trap-card{background:#2a1a1a;border-radius:10px;padding:14px 16px;border:1px solid #f8717133;}
+  .trap-card h4{font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;color:#fca5a5;margin-bottom:8px;}
+  .trap-item{font-size:0.75rem;color:#94a3b8;line-height:1.5;padding:4px 0;border-bottom:1px solid #1e2130;}
+  .trap-item:last-child{border-bottom:none;}
+  .trap-item strong{color:#f87171;}
+  .controls{display:flex;gap:8px;justify-content:center;margin-top:4px;}
+  button{padding:9px 22px;border-radius:8px;border:none;font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.2s;}
+  #btnNext{background:#f87171;color:#000;}
+  #btnNext:hover{background:#fca5a5;}
+  #btnNext:disabled{background:#334155;color:#64748b;cursor:default;}
+  #btnReset{background:#1e2130;color:#94a3b8;border:1px solid #334155;}
+  .step-ctr{text-align:center;font-size:0.72rem;color:#475569;margin-top:4px;}
+
+  .escalation-flow{display:flex;flex-direction:column;gap:8px;width:100%;}
+  .esc-box{background:#0f1117;border-radius:8px;padding:10px 14px;border:2px solid #334155;transition:all 0.3s;font-size:0.75rem;}
+  .esc-box .en{font-weight:700;margin-bottom:3px;}
+  .esc-box .ed{color:#94a3b8;font-size:0.7rem;line-height:1.3;}
+  .esc-box.active{border-color:var(--ec,#f87171);box-shadow:0 0 12px var(--eg,#f8717144);}
+</style>
+</head>
+<body>
+<a href="index.html" class="back">← Back to Study Kit</a>
+<header>
+  <h1>CCA-F · D5 · Context Management &amp; Reliability</h1>
+  <p>Lost in the middle · Tool result bloat · Progressive summarization · Escalation</p>
+</header>
+<div class="tabs">
+  <div class="tab active" id="t1" onclick="switchMode('litm')">Lost in the Middle</div>
+  <div class="tab" id="t2" onclick="switchMode('bloat')">Context Window</div>
+  <div class="tab" id="t3" onclick="switchMode('escalation')">Escalation</div>
+</div>
+<div class="layout">
+  <div class="flow" id="flowPanel"></div>
+  <div class="right">
+    <div class="info-card" id="infoCard">
+      <h3>Current Step</h3>
+      <div class="phase" id="phaseTitle">Press "Next Step" to begin</div>
+      <div class="desc" id="phaseDesc">Three modes: Lost in the Middle shows attention effects. Context Window shows bloat and summarization risk. Escalation covers when and how to hand off to humans.</div>
+      <div class="code" id="phaseCode" style="display:none;"></div>
+    </div>
+    <div class="trap-card">
+      <h4>Exam Traps — D5 Context</h4>
+      <div class="trap-item"><strong>Lost in the middle</strong> = put critical info at START and END — both ends, not just one.</div>
+      <div class="trap-item"><strong>Progressive summarization is a RISK</strong>, not a best practice — details get lost.</div>
+      <div class="trap-item"><strong>Tool result bloat</strong> affects the NEXT turn's available context — not the current one.</div>
+      <div class="trap-item"><strong>Self-reported confidence is a SIGNAL</strong> — not a guarantee. Use as escalation trigger, not ground truth.</div>
+      <div class="trap-item"><strong>Escalate with context</strong> — give humans structured metadata, not a bare error dump.</div>
+      <div class="trap-item"><strong>Infinite retry loops</strong> without escalation path are always the wrong answer.</div>
+    </div>
+    <div class="controls">
+      <button id="btnNext">Next Step →</button>
+      <button id="btnReset">Reset</button>
+    </div>
+    <div class="step-ctr" id="stepCtr">Step 0</div>
+  </div>
+</div>
+<script>
+let mode='litm',step=0;
+
+function buildLitmPanel(){
+  const positions=[
+    {label:'Start',h:90,color:'#4ade80',attn:'High'},
+    {label:'Early',h:75,color:'#86efac',attn:'Good'},
+    {label:'Mid-1',h:25,color:'#334155',attn:'Low'},
+    {label:'Mid-2',h:20,color:'#334155',attn:'Low'},
+    {label:'Mid-3',h:22,color:'#334155',attn:'Low'},
+    {label:'Late',h:70,color:'#86efac',attn:'Good'},
+    {label:'End',h:92,color:'#4ade80',attn:'High'},
+  ];
+  return `
+  <div style="font-size:0.78rem;color:#94a3b8;text-align:center;margin-bottom:6px;">Model attention across context positions</div>
+  <div class="attn-chart">
+    ${positions.map(p=>`<div class="attn-bar" style="height:${p.h}px;background:${p.color};">
+      <div class="blabel">${p.label}</div>
+    </div>`).join('')}
+  </div>
+  <div style="margin-top:24px;font-size:0.72rem;color:#94a3b8;text-align:center;margin-bottom:8px;">Attention score by position</div>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:100%;margin-top:4px;">
+    <div style="background:#1a2a1a;border:1px solid #22c55e;border-radius:6px;padding:6px 14px;font-size:0.72rem;color:#4ade80;text-align:center;"><strong>Start</strong><br>High attention ✓</div>
+    <div style="background:#2a1a1a;border:1px solid #f87171;border-radius:6px;padding:6px 14px;font-size:0.72rem;color:#f87171;text-align:center;"><strong>Middle</strong><br>Forgotten ✗</div>
+    <div style="background:#1a2a1a;border:1px solid #22c55e;border-radius:6px;padding:6px 14px;font-size:0.72rem;color:#4ade80;text-align:center;"><strong>End</strong><br>High attention ✓</div>
+  </div>
+  <div style="margin-top:14px;background:#2a2a1a;border:1px solid #f59e0b;border-radius:8px;padding:10px 14px;font-size:0.75rem;color:#fbbf24;width:100%;text-align:center;">
+    <strong>Rule:</strong> Place critical instructions at START <em>and</em> END.<br>
+    <span style="color:#94a3b8;font-size:0.7rem;">Middle position = high risk of being ignored</span>
+  </div>`;
+}
+
+function buildBloatPanel(){
+  const segs=[
+    {id:'seg-sys',top:'0%',h:'15%',bg:'#1a1f3a',color:'#818cf8',label:'System Prompt'},
+    {id:'seg-hist',top:'15%',h:'20%',bg:'#1a2a1a',color:'#4ade80',label:'Message History'},
+    {id:'seg-tool',top:'35%',h:'8%',bg:'#2a2a1a',color:'#fbbf24',label:'Tool Definitions (~290 tokens)'},
+    {id:'seg-free',top:'43%',h:'57%',bg:'#0f1117',color:'#334155',label:'Free context'},
+  ];
+  return `
+  <div style="font-size:0.75rem;color:#94a3b8;text-align:center;margin-bottom:8px;">Context window usage — each turn consumes more</div>
+  <div style="display:flex;gap:16px;align-items:flex-start;justify-content:center;">
+    <div>
+      <div class="ctx-window" id="ctxWin">
+        ${segs.map(s=>`<div class="ctx-segment" id="${s.id}" style="top:${s.top};height:${s.h};background:${s.bg};color:${s.color};">${s.label}</div>`).join('')}
+      </div>
+      <div class="ctx-label">Context Window</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;max-width:160px;margin-top:8px;">
+      <div id="bloat-badge" style="background:#2a1a1a;border:1px solid #f87171;border-radius:6px;padding:6px 10px;font-size:0.68rem;color:#f87171;opacity:0;transition:opacity 0.4s;">Tool result bloat!<br>Untruncated result = next turn gets less context</div>
+      <div id="summ-badge" style="background:#2a2a1a;border:1px solid #f59e0b;border-radius:6px;padding:6px 10px;font-size:0.68rem;color:#fbbf24;opacity:0;transition:opacity 0.4s;">Summarization risk:<br>Critical details may be lost</div>
+      <div id="fix-badge" style="background:#1a2a1a;border:1px solid #22c55e;border-radius:6px;padding:6px 10px;font-size:0.68rem;color:#4ade80;opacity:0;transition:opacity 0.4s;">Fix: truncate/filter tool results before returning</div>
+    </div>
+  </div>
+  <div style="margin-top:8px;font-size:0.7rem;color:#94a3b8;text-align:center;">Keep critical info in system prompt — survives summarization</div>`;
+}
+
+function buildEscPanel(){
+  return `
+  <div style="font-size:0.75rem;color:#94a3b8;text-align:center;margin-bottom:10px;">When to escalate and how to structure it</div>
+  <div class="escalation-flow">
+    <div class="esc-box" id="esc-conf" style="--ec:#f59e0b;--eg:#f59e0b44"><div class="en" style="color:#fbbf24">Trigger 1: Low Confidence</div><div class="ed">Ask Claude to self-rate confidence 1–5. If below threshold (e.g. &lt;3), escalate. Use as signal, not ground truth.</div></div>
+    <div class="esc-box" id="esc-err" style="--ec:#f87171;--eg:#f8717144"><div class="en" style="color:#fca5a5">Trigger 2: Error Count Exceeded</div><div class="ed">Track consecutive failures. After N retries without success, escalate — don't loop forever. Infinite retry loops are always wrong.</div></div>
+    <div class="esc-box" id="esc-sens" style="--ec:#a78bfa;--eg:#a78bfa44"><div class="en" style="color:#c4b5fd">Trigger 3: Sensitive Operation</div><div class="ed">Certain actions (data deletion, financial transactions, PII) should always escalate regardless of confidence. Code-level check, not prompt-only.</div></div>
+    <div class="esc-box" id="esc-struct" style="--ec:#38bdf8;--eg:#38bdf844"><div class="en" style="color:#7dd3fc">Escalation format — structured context</div><div class="ed">Include: what failed, error type, partial results available, what action human needs to take. Never a bare error string.</div></div>
+  </div>
+  <div style="margin-top:8px;background:#0f1117;border-radius:6px;padding:8px 12px;font-family:'Courier New',monospace;font-size:0.68rem;color:#7dd3fc;line-height:1.5;width:100%;">escalation = {\n  "reason": "Max retries exceeded",\n  "error_type": "timeout",\n  "partial_data": summaries_so_far,\n  "action_needed": "Manual review required",\n  "confidence": 0.3\n}</div>`;
+}
+
+const LITM_STEPS=[
+  {title:"Attention is highest at Start and End",color:"#4ade80",border:"#22c55e",desc:"LLMs pay significantly more attention to content at the beginning and end of the context window. Content in the middle — even if important — is statistically more likely to be ignored or forgotten.",code:`# Place critical instructions here:\n# 1. System prompt (beginning)\n# 2. End of the user message\n\n# RISK: critical info buried in middle:\nmessages = [\n  system_prompt,\n  long_document_1,   # ← middle zone\n  CRITICAL_RULE,     # ← gets forgotten!\n  long_document_2,\n  user_question      # ← end = attended to\n]`},
+  {title:"Fix: bookend your critical instructions",color:"#fbbf24",border:"#f59e0b",desc:"Put the most important constraints and rules at the START (system prompt) AND repeat them at the END (just before the final user message). This ensures they fall in the high-attention zones at both ends.",code:`# CORRECT: bookend pattern\nsystem_prompt = "You are X. Rules: A, B, C."\n\n# ... long context in the middle ...\n\nfinal_message = f"""\n[Context: {long_document}]\n\nRemember rules A, B, C.  ← repeat at end\nQuestion: {user_question}\n"""`},
+];
+
+const BLOAT_STEPS=[
+  {title:"Tool result bloat — next turn loses context",color:"#f87171",border:"#ef4444",desc:"If you return a huge untruncated tool result (e.g., a full API response with 10,000 tokens), that consumes the context window. The NEXT API call has less room for message history, system prompt, and response. This cascades over multiple turns.",code:`# PROBLEM: untruncated result\ntool_result = {\n  "type": "tool_result",\n  "tool_use_id": block.id,\n  "content": full_api_response  # 10,000 tokens!\n}\n# Next turn: 10k tokens less context available`},
+  {title:"Fix: truncate and filter before returning",color:"#4ade80",border:"#22c55e",desc:"Before returning a tool result, truncate or filter it to include only what Claude actually needs to answer the question. Return summaries or relevant fields — not raw API dumps.",code:`# CORRECT: filter before returning\ndef run_tool(name, args):\n    raw = call_api(args)\n    # Extract only what's needed\n    return {\n        "relevant_fields": raw["data"][:10],\n        "count": raw["total"],\n        # Drop raw[][], headers, metadata\n    }`},
+  {title:"Progressive summarization risk",color:"#f59e0b",border:"#f59e0b",desc:"When context fills up, summarizing the history compresses it — but loses detail. Specific numbers, edge cases, and nuanced instructions are often lost in summaries. This is a RISK, not a best practice. Keep critical info in the system prompt where it survives summarization.",code:`# Summarization loses detail:\n# "The user wants a report" loses:\n# - specific format requirements\n# - exact constraints\n# - numerical thresholds\n\n# Protection: put critical instructions\n# in system prompt — they're not summarized`},
+];
+
+function switchMode(m){
+  mode=m;step=0;
+  ['litm','bloat','escalation'].forEach((n,i)=>document.getElementById('t'+(i+1)).classList.toggle('active',n===m));
+  const p=document.getElementById('flowPanel');
+  if(m==='litm') p.innerHTML=buildLitmPanel();
+  else if(m==='bloat') p.innerHTML=buildBloatPanel();
+  else p.innerHTML=buildEscPanel();
+  document.getElementById('phaseTitle').textContent='Press "Next Step" to begin';
+  document.getElementById('phaseTitle').style.color='#fca5a5';
+  document.getElementById('phaseDesc').textContent=m==='litm'?'Step through the attention effect and the fix.':m==='bloat'?'See how tool results bloat the context window.':'Step through escalation triggers and format.';
+  document.getElementById('phaseCode').style.display='none';
+  document.getElementById('btnNext').disabled=false;
+  document.getElementById('stepCtr').textContent='Step 0';
+}
+
+const ESC_STEPS=[
+  {title:"Trigger 1: Low confidence signal",color:"#fbbf24",border:"#f59e0b",desc:"Ask Claude to rate confidence 1–5. Below a threshold (e.g. 3), escalate instead of proceeding. Remember: self-reported confidence is a useful signal but not a guarantee of accuracy.",code:`# Confidence-based escalation\nresp = client.messages.create(...)\nconfidence = extract_confidence(resp)\nif confidence < 3:\n    return escalate(reason="low_confidence",\n                    score=confidence)`,active:"esc-conf"},
+  {title:"Trigger 2: Error count exceeded",color:"#fca5a5",border:"#f87171",desc:"Track how many consecutive failures have occurred. After N retries (e.g. 3), escalate to a human instead of looping indefinitely. Infinite retry loops are always the wrong answer on the exam.",code:`retry_count = 0\nMAX_RETRIES = 3\nwhile retry_count < MAX_RETRIES:\n    try:\n        result = run_agent(task)\n        break\n    except Exception as e:\n        retry_count += 1\nif retry_count >= MAX_RETRIES:\n    escalate(reason="max_retries_exceeded")`,active:"esc-err"},
+  {title:"Trigger 3: Sensitive operation",color:"#c4b5fd",border:"#a78bfa",desc:"For certain high-stakes operations (deleting data, financial transactions, accessing PII), escalate regardless of confidence. This must be enforced in code (PostToolUse hook or pre-check), not just prompt instructions.",code:`# Code-level check — not bypassable by prompt\nSENSITIVE_TOOLS = ["delete_record","transfer_funds"]\nif tool_name in SENSITIVE_TOOLS:\n    return escalate(\n        reason="sensitive_operation",\n        tool=tool_name,\n        action_needed="Human approval required"\n    )`,active:"esc-sens"},
+  {title:"Escalation format — structured context",color:"#7dd3fc",border:"#38bdf8",desc:"When escalating, include structured metadata — not just 'something went wrong'. The human needs to know what failed, what partial data exists, and what action they need to take. Anti-pattern: bare error strings.",code:`escalation = {\n    "status":       "escalated",\n    "reason":       "max_retries_exceeded",\n    "error_type":   "api_timeout",\n    "retry_count":  3,\n    "partial_data": completed_steps,\n    "action_needed": "Retry analyst report lookup",\n    "confidence":   0.3\n}`,active:"esc-struct"},
+];
+
+document.getElementById('btnNext').addEventListener('click',()=>{
+  let steps;
+  if(mode==='litm') steps=LITM_STEPS;
+  else if(mode==='bloat') steps=BLOAT_STEPS;
+  else steps=ESC_STEPS;
+  if(step>=steps.length) return;
+  const s=steps[step];
+  // update info card
+  document.getElementById('phaseTitle').textContent=s.title;
+  document.getElementById('phaseTitle').style.color=s.color;
+  document.getElementById('infoCard').style.borderColor=s.border;
+  document.getElementById('phaseDesc').textContent=s.desc;
+  const ce=document.getElementById('phaseCode');ce.style.display='block';ce.textContent=s.code;
+  // mode-specific visuals
+  if(mode==='bloat'){
+    const badges=['bloat-badge','summ-badge','fix-badge'];
+    badges.forEach(id=>{const el=document.getElementById(id);if(el)el.style.opacity='0';});
+    if(step===0){const el=document.getElementById('bloat-badge');if(el)el.style.opacity='1';}
+    else if(step===2){const el=document.getElementById('summ-badge');if(el)el.style.opacity='1';}
+    else{const el=document.getElementById('fix-badge');if(el)el.style.opacity='1';}
+  }
+  if(mode==='escalation' && s.active){
+    ['esc-conf','esc-err','esc-sens','esc-struct'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('active');});
+    const el=document.getElementById(s.active);if(el)el.classList.add('active');
+  }
+  step++;document.getElementById('stepCtr').textContent=`Step ${step} of ${steps.length}`;document.getElementById('btnNext').disabled=step>=steps.length;
+});
+document.getElementById('btnReset').addEventListener('click',()=>switchMode(mode));
+document.getElementById('flowPanel').innerHTML=buildLitmPanel();
+</script>
+<footer style="text-align:center;margin-top:32px;font-size:0.72rem;color:#334155;padding-bottom:20px;">CCA-F Study Kit · Created by <a href="https://www.linkedin.com/in/sarang-acharya-87577711/" target="_blank" style="color:#fb923c;text-decoration:none;">Sarang Acharya</a> · <a href="mailto:sarangacharya@gmail.com" style="color:#fb923c;text-decoration:none;">sarangacharya@gmail.com</a></footer>
+</body>
+</html>

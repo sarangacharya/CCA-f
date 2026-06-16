@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CCA-F Interactive Study Kit</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f1117; color: #e2e8f0; min-height: 100vh; padding: 32px 24px; }
+
+  .hero { text-align: center; margin-bottom: 40px; }
+  .hero h1 { font-size: 2rem; color: #a78bfa; letter-spacing: 0.04em; }
+  .hero p  { color: #64748b; margin-top: 6px; font-size: 0.9rem; }
+
+  .exam-bar {
+    display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;
+    margin: 20px auto 40px; max-width: 700px;
+  }
+  .stat { background: #1e2130; border-radius: 10px; padding: 12px 20px; text-align: center; }
+  .stat .val { font-size: 1.4rem; font-weight: 700; color: #a78bfa; }
+  .stat .lbl { font-size: 0.7rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+
+  .section-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.12em; color: #475569; margin-bottom: 14px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; max-width: 1100px; margin: 0 auto 32px; }
+
+  .card {
+    background: #1e2130; border-radius: 14px; padding: 20px;
+    border: 1px solid #1e2130; text-decoration: none; color: inherit;
+    transition: all 0.2s; display: block; position: relative; overflow: hidden;
+  }
+  .card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+  .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent); }
+
+  .card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .domain-badge { font-size: 0.65rem; font-weight: 700; padding: 3px 8px; border-radius: 20px; letter-spacing: 0.06em; }
+  .weight-badge { font-size: 0.7rem; color: #64748b; }
+
+  .card h3 { font-size: 0.95rem; font-weight: 700; margin-bottom: 6px; color: var(--accent); }
+  .card p  { font-size: 0.78rem; color: #94a3b8; line-height: 1.5; }
+
+  .tag-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
+  .tag { font-size: 0.65rem; background: #0f1117; padding: 2px 8px; border-radius: 10px; color: #64748b; }
+
+  .card-ref  { --accent: #6366f1; }
+  .card-d1a  { --accent: #6366f1; }
+  .card-d1b  { --accent: #818cf8; }
+  .card-d2   { --accent: #22c55e; }
+  .card-d3   { --accent: #38bdf8; }
+  .card-d4   { --accent: #f59e0b; }
+  .card-d5   { --accent: #f87171; }
+  .card-mcq  { --accent: #a78bfa; }
+  .card-sheet{ --accent: #fb923c; }
+
+  .d1-badge { background: #1a1f3a; color: #818cf8; }
+  .d2-badge { background: #1a2a1a; color: #4ade80; }
+  .d3-badge { background: #1a2a3a; color: #7dd3fc; }
+  .d4-badge { background: #2a2a1a; color: #fcd34d; }
+  .d5-badge { background: #2a1a1a; color: #fca5a5; }
+  .util-badge{ background: #2a1a3a; color: #c4b5fd; }
+
+  .bottom-row { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  footer { text-align: center; margin-top: 40px; font-size: 0.72rem; color: #334155; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>CCA-F Interactive Study Kit</h1>
+  <p>Claude Certified Architect – Foundations · Animated visual study guide</p>
+</div>
+
+<div class="exam-bar">
+  <div class="stat"><div class="val">60</div><div class="lbl">Questions</div></div>
+  <div class="stat"><div class="val">120</div><div class="lbl">Minutes</div></div>
+  <div class="stat"><div class="val">720</div><div class="lbl">Pass Score / 1000</div></div>
+  <div class="stat"><div class="val">5</div><div class="lbl">Domains</div></div>
+</div>
+
+<div style="max-width:1100px;margin:0 auto 12px;">
+  <div class="section-title">Domain Animations — step through each concept</div>
+</div>
+
+<div class="grid">
+
+  <a href="d1_loop.html" class="card card-d1a">
+    <div class="card-top">
+      <span class="domain-badge d1-badge">D1 · 27%</span>
+      <span class="weight-badge">Agentic</span>
+    </div>
+    <h3>The Agentic Loop</h3>
+    <p>Think / Act / Observe cycle. Step through stop_reason gates, message history building, MAX_ITERATIONS safety cap.</p>
+    <div class="tag-row">
+      <span class="tag">stop_reason</span><span class="tag">tool_use</span><span class="tag">end_turn</span><span class="tag">message history</span>
+    </div>
+  </a>
+
+  <a href="d1_hub_spoke.html" class="card card-d1b">
+    <div class="card-top">
+      <span class="domain-badge d1-badge">D1 · 27%</span>
+      <span class="weight-badge">Orchestration</span>
+    </div>
+    <h3>Hub-and-Spoke + Recovery</h3>
+    <p>Coordinator decomposes tasks. Subagent isolation, compaction, synthesizer. Agent recovery with structured error propagation and escalation.</p>
+    <div class="tag-row">
+      <span class="tag">decomposition</span><span class="tag">compaction</span><span class="tag">synthesizer</span><span class="tag">recovery</span><span class="tag">escalation</span>
+    </div>
+  </a>
+
+  <a href="d2_tools.html" class="card card-d2">
+    <div class="card-top">
+      <span class="domain-badge d2-badge">D2 · 18%</span>
+      <span class="weight-badge">Tools / MCP</span>
+    </div>
+    <h3>Tool Design & Lifecycle</h3>
+    <p>Client vs server tool execution paths. tool_choice modes, isError flag, tool count sweet spot, MCP resources vs tools.</p>
+    <div class="tag-row">
+      <span class="tag">tool_choice</span><span class="tag">isError</span><span class="tag">client tools</span><span class="tag">MCP</span>
+    </div>
+  </a>
+
+  <a href="d3_claudemd.html" class="card card-d3">
+    <div class="card-top">
+      <span class="domain-badge d3-badge">D3 · 20%</span>
+      <span class="weight-weight">Claude Code</span>
+    </div>
+    <h3>CLAUDE.md Hierarchy & Hooks</h3>
+    <p>Three-tier config: global → project → subdirectory. Hook events, exit codes, -p flag for CI/CD, plan mode.</p>
+    <div class="tag-row">
+      <span class="tag">CLAUDE.md</span><span class="tag">hooks</span><span class="tag">exit codes</span><span class="tag">-p flag</span>
+    </div>
+  </a>
+
+  <a href="d4_output.html" class="card card-d4">
+    <div class="card-top">
+      <span class="domain-badge d4-badge">D4 · 20%</span>
+      <span class="weight-badge">Prompt Eng.</span>
+    </div>
+    <h3>Structured Output & Retry</h3>
+    <p>tool_use for schema-enforced output. Self-healing retry loop feeding validation errors back. Batch API, few-shot placement.</p>
+    <div class="tag-row">
+      <span class="tag">JSON schema</span><span class="tag">retry loop</span><span class="tag">batch API</span><span class="tag">few-shot</span>
+    </div>
+  </a>
+
+  <a href="d5_context.html" class="card card-d5">
+    <div class="card-top">
+      <span class="domain-badge d5-badge">D5 · 15%</span>
+      <span class="weight-badge">Context</span>
+    </div>
+    <h3>Context Management</h3>
+    <p>Lost in the middle attention effect. Tool result bloat, progressive summarization risk, escalation triggers, confidence signals.</p>
+    <div class="tag-row">
+      <span class="tag">lost in middle</span><span class="tag">tool bloat</span><span class="tag">escalation</span><span class="tag">confidence</span>
+    </div>
+  </a>
+
+</div>
+
+<div style="max-width:1100px;margin:0 auto 12px;">
+  <div class="section-title">Exam Preparation</div>
+</div>
+
+<div class="bottom-row">
+
+  <a href="mcq.html" class="card card-mcq">
+    <div class="card-top">
+      <span class="domain-badge util-badge">All Domains</span>
+      <span class="weight-badge">Drill</span>
+    </div>
+    <h3>Practice MCQs</h3>
+    <p>25 scenario-based questions across all 5 domains. Click to reveal answer + full explanation. Track your score.</p>
+    <div class="tag-row">
+      <span class="tag">25 questions</span><span class="tag">explanations</span><span class="tag">score tracker</span>
+    </div>
+  </a>
+
+  <a href="cheatsheet.html" class="card card-sheet">
+    <div class="card-top">
+      <span class="domain-badge util-badge">Quick Ref</span>
+      <span class="weight-badge">Pre-exam read</span>
+    </div>
+    <h3>Exam Cheatsheet</h3>
+    <p>All exam traps, key values, anti-patterns, and stop_reason rules on one page. Last read before the exam.</p>
+    <div class="tag-row">
+      <span class="tag">exam traps</span><span class="tag">key values</span><span class="tag">anti-patterns</span>
+    </div>
+  </a>
+
+</div>
+
+<footer>CCA-F Study Kit · Created by <a href="https://www.linkedin.com/in/sarang-acharya-87577711/" target="_blank" style="color:#fb923c;text-decoration:none;">Sarang Acharya</a> · <a href="mailto:sarangacharya@gmail.com" style="color:#fb923c;text-decoration:none;">sarangacharya@gmail.com</a> · Built from claude-architect-cca-f.netlify.app + platform.claude.com/docs · Not affiliated with Anthropic</footer>
+
+</body>
+</html>

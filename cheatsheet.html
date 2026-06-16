@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CCA-F: Exam Cheatsheet</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f1117;color:#e2e8f0;min-height:100vh;padding:20px 24px;}
+  a.back{display:inline-block;font-size:0.75rem;color:#fb923c;text-decoration:none;margin-bottom:16px;}
+  a.back:hover{text-decoration:underline;}
+  header{text-align:center;margin-bottom:24px;}
+  header h1{font-size:1.4rem;color:#fdba74;letter-spacing:0.04em;}
+  header p{font-size:0.8rem;color:#64748b;margin-top:4px;}
+
+  .exam-stats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:28px;}
+  .stat{background:#1e2130;border-radius:10px;padding:10px 16px;text-align:center;}
+  .stat .sv{font-size:1.2rem;font-weight:700;color:#fdba74;}
+  .stat .sl{font-size:0.62rem;color:#64748b;text-transform:uppercase;letter-spacing:0.06em;margin-top:2px;}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;max-width:1200px;margin:0 auto;}
+
+  .section{background:#1e2130;border-radius:14px;padding:18px 20px;border-top:3px solid var(--sc,#fb923c);}
+  .section h2{font-size:0.72rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--sc,#fb923c);margin-bottom:12px;font-weight:700;}
+
+  .row{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid #0f1117;align-items:flex-start;font-size:0.76rem;}
+  .row:last-child{border-bottom:none;}
+  .row .key{color:#94a3b8;flex-shrink:0;min-width:120px;font-family:'Courier New',monospace;font-size:0.72rem;}
+  .row .val{color:#e2e8f0;line-height:1.4;}
+  .row .val strong{color:#f87171;}
+  .row .val .good{color:#4ade80;}
+  .row .val .warn{color:#fbbf24;}
+  .row .val .bad {color:#f87171;}
+
+  .trap-list{list-style:none;}
+  .trap-list li{font-size:0.75rem;padding:5px 0;border-bottom:1px solid #0f1117;line-height:1.5;color:#94a3b8;}
+  .trap-list li:last-child{border-bottom:none;}
+  .trap-list li::before{content:"⚠ ";color:#f87171;font-size:0.7rem;}
+  .trap-list li strong{color:#f87171;}
+  .trap-list li .good{color:#4ade80;}
+
+  .domain-table{width:100%;border-collapse:collapse;font-size:0.75rem;}
+  .domain-table th{background:#0f1117;padding:6px 10px;text-align:left;color:#64748b;font-size:0.65rem;text-transform:uppercase;font-weight:700;}
+  .domain-table td{padding:6px 10px;border-bottom:1px solid #0f1117;}
+  .domain-table tr:last-child td{border-bottom:none;}
+  .w-badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:0.65rem;font-weight:700;}
+
+  .print-note{text-align:center;margin-top:24px;font-size:0.72rem;color:#334155;}
+</style>
+</head>
+<body>
+<a href="index.html" class="back">← Back to Study Kit</a>
+<header>
+  <h1>CCA-F Exam Cheatsheet</h1>
+  <p>All exam traps, key values, and rules on one page · Read this last</p>
+</header>
+
+<div class="exam-stats">
+  <div class="stat"><div class="sv">60</div><div class="sl">Questions</div></div>
+  <div class="stat"><div class="sv">120</div><div class="sl">Minutes</div></div>
+  <div class="stat"><div class="sv">720/1000</div><div class="sl">Pass Score</div></div>
+  <div class="stat"><div class="sv">No</div><div class="sl">Negative Marking</div></div>
+  <div class="stat"><div class="sv">ProctorFree</div><div class="sl">Remote Proctored</div></div>
+</div>
+
+<div class="grid">
+
+  <!-- Domain Weights -->
+  <div class="section" style="--sc:#fdba74;">
+    <h2>Domain Weights</h2>
+    <table class="domain-table">
+      <tr><th>Domain</th><th>Weight</th><th>Focus</th></tr>
+      <tr><td><span class="w-badge" style="background:#1a1f3a;color:#818cf8">D1</span> Agentic</td><td style="color:#fbbf24;font-weight:700">27%</td><td style="color:#94a3b8">Highest — study most</td></tr>
+      <tr><td><span class="w-badge" style="background:#1a2a3a;color:#7dd3fc">D3</span> Claude Code</td><td style="color:#fbbf24;font-weight:700">20%</td><td style="color:#94a3b8">Tied 2nd</td></tr>
+      <tr><td><span class="w-badge" style="background:#2a2a1a;color:#fcd34d">D4</span> Prompts</td><td style="color:#fbbf24;font-weight:700">20%</td><td style="color:#94a3b8">Tied 2nd</td></tr>
+      <tr><td><span class="w-badge" style="background:#1a2a1a;color:#4ade80">D2</span> Tools/MCP</td><td style="color:#94a3b8">18%</td><td style="color:#94a3b8"></td></tr>
+      <tr><td><span class="w-badge" style="background:#2a1a1a;color:#fca5a5">D5</span> Context</td><td style="color:#94a3b8">15%</td><td style="color:#94a3b8">Lowest weight</td></tr>
+    </table>
+  </div>
+
+  <!-- stop_reason reference -->
+  <div class="section" style="--sc:#818cf8;">
+    <h2>stop_reason Values (D1)</h2>
+    <div class="row"><span class="key">"tool_use"</span><span class="val">Model wants YOU to execute a tool. Loop continues.</span></div>
+    <div class="row"><span class="key">"end_turn"</span><span class="val">Model finished. <span class="good">Exit the loop.</span></span></div>
+    <div class="row"><span class="key">"max_tokens"</span><span class="val">Hit token limit. Handle gracefully.</span></div>
+    <div class="row"><span class="key">"stop_sequence"</span><span class="val">Stop string matched. Exit loop.</span></div>
+    <div class="row"><span class="key">"pause_turn"</span><span class="val">Server-tool loop paused. Re-send to continue.</span></div>
+    <div class="row"><span class="key">"refusal"</span><span class="val">Model refused. Do not retry same prompt.</span></div>
+  </div>
+
+  <!-- tool_choice modes -->
+  <div class="section" style="--sc:#4ade80;">
+    <h2>tool_choice Modes (D2)</h2>
+    <div class="row"><span class="key">"auto"</span><span class="val">Claude decides whether to use a tool. <span class="good">Default.</span></span></div>
+    <div class="row"><span class="key">"any"</span><span class="val">Must call SOME tool. <strong>≠ "auto"</strong></span></div>
+    <div class="row"><span class="key">"tool"</span><span class="val">Force specific named tool. Guaranteed schema.</span></div>
+    <div class="row"><span class="key">"none"</span><span class="val">No tools allowed. 0 extra system tokens.</span></div>
+  </div>
+
+  <!-- Hook exit codes -->
+  <div class="section" style="--sc:#7dd3fc;">
+    <h2>Hook Exit Codes (D3)</h2>
+    <div class="row"><span class="key">exit 0</span><span class="val"><span class="good">Allow</span> — hook ran, tool proceeds</span></div>
+    <div class="row"><span class="key">exit 2</span><span class="val"><span class="bad">Block</span> — tool call CANCELLED. Non-bypassable.</span></div>
+    <div class="row"><span class="key">exit 1</span><span class="val"><span class="warn">Hook error</span> — hook crashed, tool still proceeds</span></div>
+    <br>
+    <div class="row"><span class="key">PreToolUse</span><span class="val">Fires BEFORE tool. Can block.</span></div>
+    <div class="row"><span class="key">PostToolUse</span><span class="val">Fires AFTER tool. Cannot un-run.</span></div>
+    <div class="row"><span class="key">Notification</span><span class="val">Events. Cannot block.</span></div>
+  </div>
+
+  <!-- CLAUDE.md hierarchy -->
+  <div class="section" style="--sc:#7dd3fc;">
+    <h2>CLAUDE.md Hierarchy (D3)</h2>
+    <div class="row"><span class="key">Lowest priority</span><span class="val">~/.claude/CLAUDE.md — global, all projects</span></div>
+    <div class="row"><span class="key">Mid priority</span><span class="val">&lt;project&gt;/CLAUDE.md — team, committed</span></div>
+    <div class="row"><span class="key">Highest priority</span><span class="val">&lt;project&gt;/src/api/CLAUDE.md — <span class="good">wins conflicts</span></span></div>
+    <div class="row"><span class="key">Rule</span><span class="val"><span class="good">Deepest scope wins.</span> Subdir only applies IN that dir.</span></div>
+    <div class="row"><span class="key">Commands</span><span class="val">.claude/commands/ = team · ~/.claude/commands/ = personal</span></div>
+  </div>
+
+  <!-- Batch API -->
+  <div class="section" style="--sc:#fcd34d;">
+    <h2>Batch API (D4)</h2>
+    <div class="row"><span class="key">Cost</span><span class="val"><span class="good">50% discount</span> vs sync API</span></div>
+    <div class="row"><span class="key">Latency</span><span class="val"><span class="bad">Up to 24 hours</span> — not real-time</span></div>
+    <div class="row"><span class="key">Volume</span><span class="val">Up to 10,000 requests per batch</span></div>
+    <div class="row"><span class="key">Use case</span><span class="val">Bulk evals, scoring, offline classification</span></div>
+    <div class="row"><span class="key">NOT for</span><span class="val"><span class="bad">Real-time user-facing features</span></span></div>
+  </div>
+
+  <!-- Key numbers -->
+  <div class="section" style="--sc:#fdba74;">
+    <h2>Key Numbers to Remember</h2>
+    <div class="row"><span class="key">Tool sweet spot</span><span class="val"><span class="good">4–5 tools per agent</span> · 10+ degrades accuracy</span></div>
+    <div class="row"><span class="key">Self-eval</span><span class="val">Biased without rubrics · use 1–5 confidence scale</span></div>
+    <div class="row"><span class="key">Few-shot examples</span><span class="val"><span class="good">2–3 examples</span> in user message (not system prompt)</span></div>
+    <div class="row"><span class="key">Batch latency</span><span class="val">Up to 24 hours</span></div>
+    <div class="row"><span class="key">Compaction ratio</span><span class="val">Summary ~50–150 tokens vs transcript ~800–1800 tokens</span></div>
+    <div class="row"><span class="key">Pass threshold</span><span class="val"><span class="good">720 / 1000</span></span></div>
+  </div>
+
+  <!-- D1 anti-patterns -->
+  <div class="section" style="--sc:#818cf8;">
+    <h2>D1 Anti-Patterns (Agentic)</h2>
+    <ul class="trap-list">
+      <li><strong>No MAX_ITERATIONS</strong> → unbounded token spend</li>
+      <li><strong>tool_result in assistant role</strong> → must be in user role</li>
+      <li><strong>Missing tool_use_id</strong> → result won't correlate</li>
+      <li><strong>Identical sub-agent briefs</strong> → redundant output</li>
+      <li><strong>Full transcripts leaked up</strong> → 3–10× token cost</li>
+      <li><strong>Worker-to-worker edges</strong> → mesh, not hub-and-spoke</li>
+      <li><strong>Silent error swallowing</strong> → no structured metadata</li>
+      <li><strong>Infinite retry without escalation</strong> → always wrong</li>
+    </ul>
+  </div>
+
+  <!-- D2 anti-patterns -->
+  <div class="section" style="--sc:#4ade80;">
+    <h2>D2 Anti-Patterns (Tools)</h2>
+    <ul class="trap-list">
+      <li><strong>is_error on definition</strong> → must be on <span class="good">tool_result</span></li>
+      <li><strong>"any" = "auto"</strong> → they are different: any forces a call</li>
+      <li><strong>tool_result for server tools</strong> → never write one</li>
+      <li><strong>10+ tools per agent</strong> → use 4–5 sweet spot</li>
+      <li><strong>MCP resources for actions</strong> → resources are read-only</li>
+      <li><strong>Vague tool descriptions</strong> → Claude calls wrong tools</li>
+    </ul>
+  </div>
+
+  <!-- D3 anti-patterns -->
+  <div class="section" style="--sc:#7dd3fc;">
+    <h2>D3 Anti-Patterns (Claude Code)</h2>
+    <ul class="trap-list">
+      <li><strong>-p flag = plan mode</strong> → -p is headless/pipe mode</li>
+      <li><strong>Subdir CLAUDE.md applies globally</strong> → only in that dir</li>
+      <li><strong>exit 1 blocks tool</strong> → only exit 2 blocks</li>
+      <li><strong>~/.claude/commands/ = team</strong> → that's personal; .claude/commands/ is team</li>
+      <li><strong>Prompt-only safety rules</strong> → use hooks for non-bypassable guardrails</li>
+    </ul>
+  </div>
+
+  <!-- D4 anti-patterns -->
+  <div class="section" style="--sc:#fcd34d;">
+    <h2>D4 Anti-Patterns (Prompts)</h2>
+    <ul class="trap-list">
+      <li><strong>Parse JSON from prose</strong> → use tool_use with schema</li>
+      <li><strong>All schema fields required</strong> → optional fields prevent hallucination</li>
+      <li><strong>Self-eval without rubrics</strong> → biased, unreliable</li>
+      <li><strong>Batch API for real-time</strong> → 24h latency not acceptable</li>
+      <li><strong>Examples in system prompt</strong> → put in user message for better attendance</li>
+    </ul>
+  </div>
+
+  <!-- D5 anti-patterns -->
+  <div class="section" style="--sc:#fca5a5;">
+    <h2>D5 Anti-Patterns (Context)</h2>
+    <ul class="trap-list">
+      <li><strong>Critical info in the middle</strong> → start AND end (bookend)</li>
+      <li><strong>Summarization = best practice</strong> → it's a RISK (loses detail)</li>
+      <li><strong>Raw untruncated tool results</strong> → bloat next turn's context</li>
+      <li><strong>Self-confidence = ground truth</strong> → signal only, not guarantee</li>
+      <li><strong>Escalation without context</strong> → must include structured metadata</li>
+      <li><strong>Infinite retry loops</strong> → define escalation trigger</li>
+    </ul>
+  </div>
+
+</div>
+
+<div class="print-note">Tip: Cmd+P to print or save as PDF · Use as last read before the exam</div>
+<footer style="text-align:center;margin-top:20px;font-size:0.72rem;color:#334155;padding-bottom:20px;">CCA-F Study Kit · Created by <a href="https://www.linkedin.com/in/sarang-acharya-87577711/" target="_blank" style="color:#fb923c;text-decoration:none;">Sarang Acharya</a> · <a href="mailto:sarangacharya@gmail.com" style="color:#fb923c;text-decoration:none;">sarangacharya@gmail.com</a></footer>
+</body>
+</html>

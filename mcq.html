@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CCA-F: Practice MCQs</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f1117;color:#e2e8f0;min-height:100vh;padding:20px 24px;}
+  a.back{display:inline-block;font-size:0.75rem;color:#a78bfa;text-decoration:none;margin-bottom:16px;}
+  a.back:hover{text-decoration:underline;}
+  header{text-align:center;margin-bottom:20px;}
+  header h1{font-size:1.4rem;color:#c4b5fd;letter-spacing:0.04em;}
+  header p{font-size:0.8rem;color:#64748b;margin-top:4px;}
+
+  .score-bar{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:24px;}
+  .score-box{background:#1e2130;border-radius:10px;padding:10px 18px;text-align:center;}
+  .score-box .sv{font-size:1.3rem;font-weight:700;color:#a78bfa;}
+  .score-box .sl{font-size:0.65rem;color:#64748b;text-transform:uppercase;letter-spacing:0.06em;margin-top:2px;}
+
+  .filter-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:20px;}
+  .filter-btn{padding:5px 14px;border-radius:20px;border:1px solid #334155;font-size:0.75rem;cursor:pointer;background:#1e2130;color:#94a3b8;transition:all 0.2s;}
+  .filter-btn.active{background:#a78bfa;color:#000;border-color:#a78bfa;font-weight:700;}
+
+  .q-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:16px;max-width:1100px;margin:0 auto;}
+
+  .q-card{background:#1e2130;border-radius:14px;padding:18px 20px;border:2px solid #1e2130;transition:border-color 0.3s;}
+  .q-card.correct{border-color:#22c55e;}
+  .q-card.wrong  {border-color:#f87171;}
+
+  .q-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .q-num{font-size:0.65rem;color:#64748b;font-weight:700;}
+  .d-badge{font-size:0.62rem;padding:2px 8px;border-radius:10px;font-weight:700;}
+  .d1{background:#1a1f3a;color:#818cf8;}
+  .d2{background:#1a2a1a;color:#4ade80;}
+  .d3{background:#1a2a3a;color:#7dd3fc;}
+  .d4{background:#2a2a1a;color:#fcd34d;}
+  .d5{background:#2a1a1a;color:#fca5a5;}
+
+  .q-text{font-size:0.82rem;line-height:1.6;color:#e2e8f0;margin-bottom:12px;}
+
+  .options{display:flex;flex-direction:column;gap:6px;}
+  .opt{padding:8px 12px;border-radius:8px;border:1px solid #334155;font-size:0.78rem;cursor:pointer;transition:all 0.2s;color:#94a3b8;line-height:1.4;}
+  .opt:hover:not(.disabled){background:#2d3748;color:#e2e8f0;border-color:#4a5568;}
+  .opt.selected{border-color:#6366f1;background:#1a1f3a;color:#c4b5fd;}
+  .opt.correct-ans{border-color:#22c55e;background:#1a2a1a;color:#4ade80;}
+  .opt.wrong-ans  {border-color:#f87171;background:#2a1a1a;color:#fca5a5;}
+  .opt.disabled{cursor:default;}
+
+  .reveal-btn{margin-top:10px;padding:6px 16px;border-radius:6px;border:1px solid #334155;background:#1e2130;color:#a78bfa;font-size:0.75rem;cursor:pointer;transition:all 0.2s;}
+  .reveal-btn:hover{background:#2d2f6e;border-color:#a78bfa;}
+
+  .explanation{margin-top:10px;background:#0f1117;border-radius:8px;padding:10px 14px;font-size:0.75rem;color:#94a3b8;line-height:1.6;display:none;}
+  .explanation strong{color:#a78bfa;}
+  .explanation .correct-note{color:#4ade80;font-weight:600;}
+</style>
+</head>
+<body>
+<a href="index.html" class="back">← Back to Study Kit</a>
+<header>
+  <h1>CCA-F · Practice MCQs</h1>
+  <p>25 scenario-based questions · Click an option then reveal the answer</p>
+</header>
+
+<div class="score-bar">
+  <div class="score-box"><div class="sv" id="sv-answered">0</div><div class="sl">Answered</div></div>
+  <div class="score-box"><div class="sv" id="sv-correct" style="color:#4ade80">0</div><div class="sl">Correct</div></div>
+  <div class="score-box"><div class="sv" id="sv-pct">—</div><div class="sl">Score</div></div>
+  <div class="score-box"><div class="sv">25</div><div class="sl">Total</div></div>
+</div>
+
+<div class="filter-row">
+  <div class="filter-btn active" onclick="filterDomain('all')">All</div>
+  <div class="filter-btn" onclick="filterDomain('D1')">D1 Agentic</div>
+  <div class="filter-btn" onclick="filterDomain('D2')">D2 Tools</div>
+  <div class="filter-btn" onclick="filterDomain('D3')">D3 Claude Code</div>
+  <div class="filter-btn" onclick="filterDomain('D4')">D4 Prompts</div>
+  <div class="filter-btn" onclick="filterDomain('D5')">D5 Context</div>
+</div>
+
+<div class="q-grid" id="qGrid"></div>
+
+<script>
+const QS = [
+  // D1
+  {d:"D1",q:"An agentic loop receives a response from client.messages.create() with stop_reason='tool_use'. What must the application do next?",opts:["Return the response directly to the user","Execute the tool and append a tool_result block as a user message","Ask Claude to explain which tool it wants to use","Set stop_reason to 'end_turn' and exit the loop"],ans:1,exp:"stop_reason='tool_use' means Claude is requesting a tool call — the APPLICATION must execute it. Claude cannot run tools itself. The result must be appended as a user-role message containing a tool_result block with the matching tool_use_id."},
+  {d:"D1",q:"A developer removes MAX_ITERATIONS from an agentic loop. The agent is asked to research a topic requiring 20 sequential tool calls. What is the most likely production consequence?",opts:["The agent completes in fewer iterations","The API throws an immediate 400 error","The loop runs indefinitely, consuming tokens and cost until an external limit is hit","The model automatically stops after 10 tool calls"],ans:2,exp:"Without MAX_ITERATIONS, the loop has no termination condition beyond the model naturally reaching end_turn. If the task is complex or the model enters a reasoning cycle, this can loop indefinitely — burning tokens and API cost. MAX_ITERATIONS is the cost seatbelt."},
+  {d:"D1",q:"A coordinator dispatches the same brief — 'Summarize Competitor X's launch' — to three identical sub-agents. The final report is highly repetitive. What is the correct fix?",opts:["Deduplicate the output at the synthesizer layer","Give each sub-agent a distinct, non-overlapping research scope","Add a fourth deduplication agent","Use a single agent instead of three"],ans:1,exp:"Identical briefs → identical tool-call behavior → identical sources → redundant output. The fix is upstream: the coordinator must assign role-differentiated scopes (e.g., press releases, analyst reports, social media). Deduplication at synthesis is a band-aid that wastes compute."},
+  {d:"D1",q:"A sub-agent in a hub-and-spoke system returns its full message transcript (800 tokens) instead of a summary (50 tokens). What is the consequence?",opts:["The synthesizer produces a better answer with more context","The orchestrator's input token count for synthesis triples or worse","The sub-agent is automatically penalized","There is no consequence — more context is always better"],ans:1,exp:"Passing full transcripts instead of summaries is the 'leaky context bug'. The orchestrator's synthesis call must now process all the raw history from each sub-agent — 3–10× the token cost. Summaries (compaction) are the correct pattern."},
+  {d:"D1",q:"A developer appends a tool_result block to a message with role: 'assistant'. The API returns a 400 error. Why?",opts:["tool_result blocks are not valid JSON","The tool_use_id is missing","tool_result blocks must appear in user-role messages, not assistant-role","The model does not support tool use"],ans:2,exp:"This is a core message structure rule: tool results ride inside USER messages, not assistant messages. The alternating pattern is: assistant (tool_use block) → user (tool_result block). Putting tool_result in an assistant message violates the API contract."},
+  {d:"D1",q:"Sub-agent 2 in a multi-agent pipeline fails with a database timeout. What should the coordinator return to the orchestrator?",opts:["An empty string","The string 'ERROR'","Structured error metadata: type, severity, source, and suggested action","Nothing — the orchestrator should detect the missing result"],ans:2,exp:"Structured error propagation is the correct pattern. The orchestrator needs type, severity, source, and action to make an informed recovery decision — retry, use an alternative source, or escalate. Silent failure or bare error strings prevent intelligent recovery."},
+  {d:"D1",q:"PostToolUse hooks are described as 'programmatic enforcement'. Why is this superior to prompt-based guardrails for safety-critical constraints?",opts:["Programmatic checks are faster","Claude ignores system prompt instructions","Hooks execute in the harness and cannot be overridden by model output or prompt injection","Hooks use less token budget"],ans:2,exp:"Prompt-based safety rules can be influenced by adversarial inputs, jailbreaks, or the model's own reasoning. Hooks run in the harness — they are deterministic and non-bypassable by the model. For safety-critical constraints, code always wins over instructions."},
+
+  // D2
+  {d:"D2",q:"A tool definition has is_error: true set on it. The developer expects this to signal failures. What is wrong?",opts:["Nothing — this is correct","is_error does not exist in the Anthropic API","is_error belongs on the tool_result, not the tool definition","is_error should be set on the message, not the tool"],ans:2,exp:"is_error is a field on the TOOL RESULT block, not on the tool definition. It signals to Claude that the tool execution failed and the content is an error message, not a valid result. Setting it on the definition has no effect."},
+  {d:"D2",q:"A developer sets tool_choice to 'any'. What does this guarantee?",opts:["Claude will call a specific tool by name","Claude will decide whether to use a tool or respond directly","Claude MUST call some tool, but chooses which one","Claude will never call any tools"],ans:2,exp:"tool_choice='any' forces Claude to call at least one tool — but which tool it picks is still Claude's decision. It's not the same as 'auto' (where Claude may skip tools entirely) and not the same as 'tool' (which forces a specific named tool)."},
+  {d:"D2",q:"A developer adds 12 tools to a single agent. What is the expected impact?",opts:["The agent performs better with more capabilities","Tool selection accuracy degrades significantly — the sweet spot is 4–5","The API returns a 400 error for too many tools","There is no impact on selection accuracy"],ans:1,exp:"The 4–5 tool sweet spot is well-established: beyond ~8 tools, selection accuracy degrades meaningfully. With 12 tools, Claude may call the wrong tool or fail to call the right one. Split tools across agents rather than loading one agent with many."},
+  {d:"D2",q:"A developer uses web_search (a server tool). Should they write a tool_result block after the search executes?",opts:["Yes — always write tool_result for every tool call","No — server tools run on Anthropic's infrastructure; results flow back automatically","Yes — but use is_error: true if no results found","Only if stop_reason is 'tool_use'"],ans:1,exp:"Server tools (web_search, code_execution, web_fetch, tool_search) execute on Anthropic's servers. You do NOT write tool_result blocks for them. By the time you receive the response, execution is already complete. You only manage the agentic loop for CLIENT tools."},
+  {d:"D2",q:"An architect wants guaranteed JSON output with a specific schema. Which tool_choice achieves this most reliably?",opts:['tool_choice: "auto"','tool_choice: "any"','tool_choice: {"type":"tool","name":"extract_data"} with strict schema','tool_choice: "none"'],ans:2,exp:"Forcing a specific tool with tool_choice={'type':'tool','name':'...'} guarantees Claude calls exactly that tool. The tool's input_schema enforces the output shape. The tool never needs to execute — just extract the arguments. This is more reliable than asking for JSON prose."},
+
+  // D3
+  {d:"D3",q:"A project has CLAUDE.md at the root and also at /src/api/. A developer is editing a file in /src/api/. Which config wins when there is a conflict?",opts:["The root CLAUDE.md always wins","The /src/api/ CLAUDE.md wins — deepest scope wins","Both configs merge with no conflicts","The global ~/.claude/CLAUDE.md wins"],ans:1,exp:"Deepest scope wins. The /src/api/CLAUDE.md takes precedence over the project root CLAUDE.md when Claude is working in that directory. This is the CLAUDE.md hierarchy rule: global < project < subdirectory."},
+  {d:"D3",q:"A hook script exits with code 2 when it detects a dangerous command. What happens?",opts:["The hook logs an error and proceeds","The tool call is blocked — non-bypassable","The hook restarts with different input","Claude receives an error message and retries"],ans:1,exp:"Exit code 2 = BLOCK. The tool call is cancelled. Exit 0 = allow. Exit 1 = hook error (hook itself crashed, but the tool proceeds). Exit 2 is the only way to programmatically block a tool call, and it cannot be overridden by model output."},
+  {d:"D3",q:"A CI/CD pipeline needs to run Claude Code non-interactively and parse the JSON output. Which flag combination achieves this?",opts:["--interactive --format json","--plan --output text","-p --output-format json","--headless --parse-output"],ans:2,exp:"-p enables pipe/headless mode (non-interactive, reads stdin, writes stdout). --output-format json produces machine-parseable output. -p is NOT the same as plan mode. This combination is the correct CI/CD pattern."},
+  {d:"D3",q:"A team wants a custom /review-pr slash command available to all developers on the project. Where should the command file be placed?",opts:["~/.claude/commands/review-pr.md","~/.claude/CLAUDE.md","<project>/.claude/commands/review-pr.md","<project>/CLAUDE.md"],ans:2,exp:".claude/commands/ inside the project is team-shared and committed to version control — available to all developers. ~/.claude/commands/ is personal only. The filename becomes the slash command name. Use $ARGUMENTS placeholder for inputs."},
+  {d:"D3",q:"A developer distinguishes PreToolUse hooks from skills. What is the key difference?",opts:["Hooks are model-chosen; skills are harness-run","Skills are deterministic; hooks are probabilistic","Hooks are harness-run (deterministic); skills are model-chosen (probabilistic)","There is no difference"],ans:2,exp:"This is the Hooks vs Skills vs Slash Commands distinction from D3. Hooks run in the harness — deterministic, always fire on the matching event. Skills are chosen by the model based on context — probabilistic. Slash commands are user-invoked."},
+
+  // D4
+  {d:"D4",q:"A developer forces tool_use with a JSON schema tool to extract data, but the tool function itself is never called. Is the output still valid?",opts:["No — if the tool doesn't execute, the output is invalid","Yes — tool_use arguments contain the structured data regardless of execution","No — Claude knows if the tool wasn't called and adjusts its output","Only if is_error is set to false"],ans:1,exp:"tool_use for structured output works even if the tool never executes. Claude generates the tool_use block with arguments matching the schema. Your application extracts the structured data from the arguments field. The function call is optional."},
+  {d:"D4",q:"An engineer needs to process 8,000 classification requests. Response time is not critical — cost is the priority. Which API approach is correct?",opts:["Use the Messages API with a high concurrency pool","Use the Batch API for 50% cost reduction with up to 24-hour latency","Use streaming to reduce perceived latency","Use a smaller model to reduce cost"],ans:1,exp:"The Batch API processes up to 10,000 requests asynchronously at 50% cost reduction. The trade-off is up to 24-hour latency — it's not suitable for real-time use cases. When cost matters and latency doesn't, Batch API is the correct choice."},
+  {d:"D4",q:"A developer asks Claude to rate its own output quality 1–10 without providing evaluation criteria. What is the reliability issue?",opts:["Claude always rates itself 10/10","Self-reported ratings are biased toward favorable scores without explicit rubrics","Claude refuses to rate itself","Ratings are accurate only if temperature is set to 0"],ans:1,exp:"Claude is biased toward favorable self-assessment without explicit criteria. The correct pattern is to provide a rubric: specific criteria, descriptions of each score level, and what to evaluate. Self-reported confidence is a useful signal (for escalation triggers) but not a guarantee of accuracy."},
+  {d:"D4",q:"A developer wants few-shot examples to maximize consistency. Where should they place the examples?",opts:["In the system prompt only","In the user message — better attended to than system prompt","Alternating between system prompt and user messages","In a separate tool call before the main request"],ans:1,exp:"Few-shot examples in the user message produce more consistent results than in the system prompt. The system prompt is for persistent instructions; examples are best placed in the user turn. Cover both typical and edge cases. 2–3 examples is usually the sweet spot."},
+
+  // D5
+  {d:"D5",q:"A prompt places critical API rate-limit rules in the middle of a 50,000-token context. Why is this risky?",opts:["The rules will be tokenized incorrectly","Models pay less attention to content in the middle of long contexts — the 'lost in the middle' effect","The API truncates content in the middle","Rate-limit rules cannot be placed in the context window"],ans:1,exp:"'Lost in the middle' is a well-documented attention effect: LLMs attend most to content at the start and end of the context. Content in the middle — especially in long contexts — is statistically more likely to be overlooked. Place critical rules at the start (system prompt) and repeat at the end."},
+  {d:"D5",q:"An agent's tool returns a 15,000-token raw API response. This is appended as tool_result. What is the primary impact?",opts:["The current response generation fails","The NEXT API call has 15,000 fewer tokens available for context","Claude automatically truncates the result","The tool call is rejected by the API"],ans:1,exp:"Tool result bloat affects the NEXT turn's available context, not the current one. The 15,000-token result is now part of the conversation history. On the next API call, that space is consumed — leaving less room for system prompt, message history, and response. Always truncate/filter results before returning."},
+  {d:"D5",q:"An architect describes 'progressive summarization' as a strategy for managing context. A colleague says it's a risk. Who is correct?",opts:["The architect — summarization is a best practice","The colleague — progressive summarization loses detail over time","Both are correct in different scenarios","Neither — context should never be summarized"],ans:1,exp:"Progressive summarization is a RISK, not a best practice. Each summarization pass loses information — specific numbers, constraints, edge cases, and nuanced instructions get compressed out. It's sometimes necessary, but the exam expects you to recognize it as a reliability risk. Keep critical info in the system prompt where it survives summarization."},
+  {d:"D5",q:"When should an agent escalate to a human rather than retry?",opts:["After every tool call","Never — agents should always resolve issues autonomously","When confidence is below threshold, max retries are hit, or a sensitive operation is detected","Only when the user explicitly requests escalation"],ans:2,exp:"Three escalation triggers: (1) self-reported confidence below threshold, (2) retry count exceeds max retries, (3) sensitive operations (financial, PII, destructive). Infinite retry loops are always the wrong answer. Escalations must include structured context — not bare error strings — so humans can act on them."},
+];
+
+let answered=0,correct=0,currentFilter='all';
+
+function updateScore(){
+  document.getElementById('sv-answered').textContent=answered;
+  document.getElementById('sv-correct').textContent=correct;
+  document.getElementById('sv-pct').textContent=answered?Math.round(correct/answered*100)+'%':'—';
+}
+
+function filterDomain(d){
+  currentFilter=d;
+  document.querySelectorAll('.filter-btn').forEach(el=>el.classList.remove('active'));
+  event.target.classList.add('active');
+  document.querySelectorAll('.q-card').forEach(el=>{
+    el.style.display=(d==='all'||el.dataset.domain===d)?'':'none';
+  });
+}
+
+function buildCard(q,i){
+  const card=document.createElement('div');
+  card.className='q-card';
+  card.dataset.domain=q.d;
+  card.dataset.answered='false';
+  card.innerHTML=`
+    <div class="q-header">
+      <span class="q-num">Q${i+1}</span>
+      <span class="d-badge ${q.d.toLowerCase()}">${q.d}</span>
+    </div>
+    <div class="q-text">${q.q}</div>
+    <div class="options">${q.opts.map((o,j)=>`<div class="opt" data-idx="${j}" onclick="selectOpt(this,${i},${j})">${String.fromCharCode(65+j)}) ${o}</div>`).join('')}</div>
+    <button class="reveal-btn" onclick="reveal(this,${i})">Show Answer</button>
+    <div class="explanation"><strong>Explanation:</strong> ${q.exp}</div>`;
+  return card;
+}
+
+function selectOpt(el,qi,oi){
+  const card=el.closest('.q-card');
+  if(card.dataset.answered==='true') return;
+  card.querySelectorAll('.opt').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+  card.dataset.selected=oi;
+}
+
+function reveal(btn,qi){
+  const card=btn.closest('.q-card');
+  if(card.dataset.answered==='true') return;
+  card.dataset.answered='true';
+  const sel=parseInt(card.dataset.selected??'-1');
+  const ans=QS[qi].ans;
+  card.querySelectorAll('.opt').forEach((o,j)=>{
+    o.classList.add('disabled');
+    if(j===ans) o.classList.add('correct-ans');
+    if(j===sel&&sel!==ans) o.classList.add('wrong-ans');
+  });
+  card.querySelector('.explanation').style.display='block';
+  btn.style.display='none';
+  answered++;
+  if(sel===ans) {correct++;card.classList.add('correct');}
+  else card.classList.add('wrong');
+  updateScore();
+}
+
+const grid=document.getElementById('qGrid');
+QS.forEach((q,i)=>grid.appendChild(buildCard(q,i)));
+</script>
+<footer style="text-align:center;margin-top:32px;font-size:0.72rem;color:#334155;padding-bottom:20px;">CCA-F Study Kit · Created by <a href="https://www.linkedin.com/in/sarang-acharya-87577711/" target="_blank" style="color:#fb923c;text-decoration:none;">Sarang Acharya</a> · <a href="mailto:sarangacharya@gmail.com" style="color:#fb923c;text-decoration:none;">sarangacharya@gmail.com</a></footer>
+</body>
+</html>

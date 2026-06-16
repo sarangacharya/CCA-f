@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CCA-F: CLAUDE.md Hierarchy & Hooks</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f1117;color:#e2e8f0;min-height:100vh;padding:20px;}
+  a.back{display:inline-block;font-size:0.75rem;color:#38bdf8;text-decoration:none;margin-bottom:16px;}
+  a.back:hover{text-decoration:underline;}
+  header{text-align:center;margin-bottom:20px;}
+  header h1{font-size:1.4rem;color:#7dd3fc;letter-spacing:0.04em;}
+  header p{font-size:0.8rem;color:#64748b;margin-top:4px;}
+
+  .tabs{display:flex;gap:8px;justify-content:center;margin-bottom:20px;flex-wrap:wrap;}
+  .tab{padding:7px 16px;border-radius:20px;border:1px solid #334155;font-size:0.78rem;cursor:pointer;transition:all 0.2s;background:#1e2130;color:#94a3b8;}
+  .tab.active{background:#38bdf8;color:#000;border-color:#38bdf8;font-weight:700;}
+
+  .layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:1060px;margin:0 auto;}
+
+  /* hierarchy panel */
+  .hier{background:#1e2130;border-radius:16px;padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:0;min-height:460px;}
+
+  .hlevel{width:100%;border-radius:10px;border:2px solid transparent;padding:12px 16px;margin:4px 0;transition:all 0.4s;position:relative;}
+  .hlevel .lnum{font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;opacity:0.5;}
+  .hlevel .lname{font-size:0.88rem;font-weight:700;margin:3px 0 2px;}
+  .hlevel .lpath{font-size:0.7rem;font-family:'Courier New',monospace;opacity:0.65;}
+  .hlevel .ldesc{font-size:0.7rem;opacity:0.6;margin-top:3px;line-height:1.3;}
+
+  .l-global{background:#1a1f3a;border-color:#6366f1;margin-left:0;}
+  .l-project{background:#1a2a1a;border-color:#22c55e;margin-left:20px;}
+  .l-subdir {background:#1a2a3a;border-color:#38bdf8;margin-left:40px;}
+
+  .hlevel.active.l-global {box-shadow:0 0 16px #6366f166;background:#2d2f6e;}
+  .hlevel.active.l-project{box-shadow:0 0 16px #22c55e66;background:#1a3a1a;}
+  .hlevel.active.l-subdir {box-shadow:0 0 16px #38bdf866;background:#1a3a4a;}
+  .hlevel.dim{opacity:0.35;}
+
+  .override-badge{
+    position:absolute;right:10px;top:50%;transform:translateY(-50%);
+    font-size:0.6rem;padding:2px 8px;border-radius:10px;
+    background:#2a1a1a;color:#f87171;border:1px solid #f87171;
+    opacity:0;transition:opacity 0.3s;
+  }
+  .override-badge.show{opacity:1;}
+
+  .conflict-arrow{font-size:0.62rem;color:#f59e0b;text-align:center;margin:2px 0;opacity:0;transition:opacity 0.3s;}
+  .conflict-arrow.show{opacity:1;}
+
+  /* hook panel */
+  .hook-row{display:flex;gap:8px;margin:8px 0;width:100%;flex-wrap:wrap;}
+  .hook-box{flex:1;min-width:120px;background:#0f1117;border-radius:8px;padding:10px 12px;border:2px solid #334155;transition:all 0.3s;text-align:center;}
+  .hook-box .hname{font-size:0.75rem;font-weight:700;font-family:'Courier New',monospace;}
+  .hook-box .hdesc{font-size:0.65rem;color:#94a3b8;margin-top:3px;line-height:1.3;}
+  .hook-box.active{border-color:var(--hc,#38bdf8);box-shadow:0 0 12px var(--hglow,#38bdf844);}
+
+  .exit-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;margin-top:8px;}
+  .exit-box{background:#0f1117;border-radius:8px;padding:10px;text-align:center;border:2px solid #334155;transition:all 0.3s;}
+  .exit-box .ecode{font-size:1.2rem;font-weight:700;font-family:'Courier New',monospace;}
+  .exit-box .emean{font-size:0.65rem;margin-top:3px;line-height:1.3;}
+  .exit-box.active{border-color:var(--ec);box-shadow:0 0 12px var(--eg);}
+
+  .right{display:flex;flex-direction:column;gap:14px;}
+  .info-card{background:#1e2130;border-radius:12px;padding:18px 20px;border-left:4px solid #38bdf8;min-height:130px;}
+  .info-card h3{font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;opacity:0.45;margin-bottom:8px;}
+  .info-card .phase{font-size:1.05rem;font-weight:700;margin-bottom:6px;color:#7dd3fc;}
+  .info-card .desc{font-size:0.8rem;line-height:1.6;color:#94a3b8;}
+  .info-card .code{margin-top:10px;background:#0f1117;border-radius:6px;padding:8px 12px;font-family:'Courier New',monospace;font-size:0.72rem;color:#7dd3fc;line-height:1.5;white-space:pre;}
+
+  .trap-card{background:#1a2a3a;border-radius:10px;padding:14px 16px;border:1px solid #38bdf833;}
+  .trap-card h4{font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;color:#7dd3fc;margin-bottom:8px;}
+  .trap-item{font-size:0.75rem;color:#94a3b8;line-height:1.5;padding:4px 0;border-bottom:1px solid #1e2130;}
+  .trap-item:last-child{border-bottom:none;}
+  .trap-item strong{color:#f87171;}
+
+  .controls{display:flex;gap:8px;justify-content:center;margin-top:4px;}
+  button{padding:9px 22px;border-radius:8px;border:none;font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.2s;}
+  #btnNext{background:#38bdf8;color:#000;}
+  #btnNext:hover{background:#7dd3fc;}
+  #btnNext:disabled{background:#334155;color:#64748b;cursor:default;}
+  #btnReset{background:#1e2130;color:#94a3b8;border:1px solid #334155;}
+  .step-ctr{text-align:center;font-size:0.72rem;color:#475569;margin-top:4px;}
+</style>
+</head>
+<body>
+<a href="index.html" class="back">← Back to Study Kit</a>
+<header>
+  <h1>CCA-F · D3 · CLAUDE.md Hierarchy &amp; Hooks</h1>
+  <p>Config precedence · Hook events · Exit codes · -p flag · Plan mode</p>
+</header>
+
+<div class="tabs">
+  <div class="tab active" id="t1" onclick="switchMode('hierarchy')">CLAUDE.md Hierarchy</div>
+  <div class="tab" id="t2" onclick="switchMode('hooks')">Hooks &amp; Exit Codes</div>
+  <div class="tab" id="t3" onclick="switchMode('commands')">Commands &amp; Flags</div>
+</div>
+
+<div class="layout">
+  <div class="hier" id="flowPanel"></div>
+  <div class="right">
+    <div class="info-card" id="infoCard">
+      <h3>Current Step</h3>
+      <div class="phase" id="phaseTitle">Press "Next Step" to begin</div>
+      <div class="desc"  id="phaseDesc">Three modes: Hierarchy shows config precedence. Hooks covers hook events and exit codes. Commands covers -p flag, plan mode, and custom slash commands.</div>
+      <div class="code"  id="phaseCode" style="display:none;"></div>
+    </div>
+    <div class="trap-card">
+      <h4>Exam Traps — D3 Claude Code</h4>
+      <div class="trap-item"><strong>Subdirectory CLAUDE.md</strong> only applies when Claude works IN that directory.</div>
+      <div class="trap-item"><strong>Exit code 2 = BLOCK</strong>. Exit 0 = allow. Exit 1 = hook error (doesn't block).</div>
+      <div class="trap-item"><strong>.claude/commands/</strong> is team-shared (committed). <strong>~/.claude/commands/</strong> is personal.</div>
+      <div class="trap-item"><strong>-p flag</strong> is non-interactive/pipe mode for CI — NOT the same as plan mode.</div>
+      <div class="trap-item"><strong>Hooks are deterministic</strong> (harness-run). Skills are probabilistic (model-chosen). Slash commands are user-invoked.</div>
+      <div class="trap-item"><strong>Deepest scope wins</strong> conflicts — subdirectory overrides project overrides global.</div>
+    </div>
+    <div class="controls">
+      <button id="btnNext">Next Step →</button>
+      <button id="btnReset">Reset</button>
+    </div>
+    <div class="step-ctr" id="stepCtr">Step 0</div>
+  </div>
+</div>
+
+<script>
+let mode='hierarchy', step=0;
+
+function buildHierPanel(){
+  return `
+  <div style="font-size:0.75rem;color:#64748b;text-align:center;margin-bottom:12px;">More specific = higher priority. Conflicts: deepest scope wins.</div>
+  <div class="hlevel l-global" id="hl-global">
+    <div class="lnum">Level 1 — Widest scope</div>
+    <div class="lname">Global User Config</div>
+    <div class="lpath">~/.claude/CLAUDE.md</div>
+    <div class="ldesc">Applies to ALL projects for this user. Personal defaults, code style preferences.</div>
+    <div class="override-badge" id="ob-global">overridden ↓</div>
+  </div>
+  <div class="conflict-arrow" id="ca1">↓ project-level overrides global for this project</div>
+  <div class="hlevel l-project" id="hl-project">
+    <div class="lnum">Level 2 — Project scope</div>
+    <div class="lname">Project Config</div>
+    <div class="lpath">&lt;project-root&gt;/CLAUDE.md</div>
+    <div class="ldesc">Applies to entire project. Team-shared. Committed to version control.</div>
+    <div class="override-badge" id="ob-project">overridden ↓</div>
+  </div>
+  <div class="conflict-arrow" id="ca2">↓ subdirectory overrides project when working in /src/api/</div>
+  <div class="hlevel l-subdir" id="hl-subdir">
+    <div class="lnum">Level 3 — Narrowest scope (highest priority)</div>
+    <div class="lname">Subdirectory Config</div>
+    <div class="lpath">&lt;project&gt;/src/api/CLAUDE.md</div>
+    <div class="ldesc">Only active when Claude works in this directory. Overrides all parent configs.</div>
+  </div>
+  <div style="margin-top:16px;background:#1a2a3a;border:1px solid #38bdf8;border-radius:8px;padding:10px 14px;font-size:0.75rem;color:#7dd3fc;width:100%;">
+    <strong>Rule: deeper always wins.</strong><br>
+    <span style="color:#94a3b8;font-size:0.7rem;">~/.claude/CLAUDE.md → project/CLAUDE.md → src/api/CLAUDE.md</span>
+  </div>`;
+}
+
+function buildHooksPanel(){
+  return `
+  <div style="font-size:0.72rem;color:#64748b;text-align:center;margin-bottom:10px;">Hook events fire at specific points in the tool lifecycle</div>
+  <div class="hook-row">
+    <div class="hook-box" id="hk-pre" style="--hc:#f59e0b;--hglow:#f59e0b44"><div class="hname" style="color:#fbbf24">PreToolUse</div><div class="hdesc">Fires BEFORE a tool executes. Can BLOCK the call (exit 2).</div></div>
+    <div class="hook-box" id="hk-post" style="--hc:#22c55e;--hglow:#22c55e44"><div class="hname" style="color:#4ade80">PostToolUse</div><div class="hdesc">Fires AFTER a tool executes. Run linters, guardrails, logging.</div></div>
+    <div class="hook-box" id="hk-notif" style="--hc:#a78bfa;--hglow:#a78bfa44"><div class="hname" style="color:#c4b5fd">Notification</div><div class="hdesc">Fires on events like task completion. Cannot block.</div></div>
+  </div>
+  <div style="font-size:0.72rem;color:#64748b;text-align:center;margin:12px 0 6px;">Exit codes control what happens after a hook runs</div>
+  <div class="exit-grid">
+    <div class="exit-box" id="ex-0" style="--ec:#22c55e;--eg:#22c55e44"><div class="ecode" style="color:#4ade80">0</div><div class="emean" style="color:#4ade80">Allow</div><div class="emean" style="color:#94a3b8">Tool call proceeds normally</div></div>
+    <div class="exit-box" id="ex-2" style="--ec:#f87171;--eg:#f8717144"><div class="ecode" style="color:#f87171">2</div><div class="emean" style="color:#f87171">Block</div><div class="emean" style="color:#94a3b8">Tool call is CANCELLED. Non-bypassable.</div></div>
+    <div class="exit-box" id="ex-1" style="--ec:#f59e0b;--eg:#f59e0b44"><div class="ecode" style="color:#fbbf24">1</div><div class="emean" style="color:#fbbf24">Hook Error</div><div class="emean" style="color:#94a3b8">Hook itself failed — does NOT block call</div></div>
+  </div>
+  <div style="margin-top:12px;background:#2a1a1a;border:1px solid #f87171;border-radius:8px;padding:10px;font-size:0.72rem;color:#f87171;width:100%;text-align:center;">
+    Exit 2 = block · cannot be bypassed by prompt or model instruction
+  </div>`;
+}
+
+function buildCmdPanel(){
+  return `
+  <div style="font-size:0.72rem;color:#64748b;text-align:center;margin-bottom:12px;">Key Claude Code flags and command types</div>
+  <div style="display:flex;flex-direction:column;gap:8px;width:100%;">
+    <div class="hook-box" id="cmd-p" style="--hc:#38bdf8;--hglow:#38bdf844;min-width:auto;">
+      <div class="hname" style="color:#7dd3fc">-p flag (pipe/headless mode)</div>
+      <div class="hdesc" style="text-align:left;margin-top:6px;">Non-interactive. Reads from stdin, writes to stdout. Essential for CI/CD pipelines. <strong style="color:#f87171">NOT the same as plan mode.</strong><br>Use --output-format json for structured output.</div>
+    </div>
+    <div class="hook-box" id="cmd-plan" style="--hc:#a78bfa;--hglow:#a78bfa44;min-width:auto;">
+      <div class="hname" style="color:#c4b5fd">Plan Mode</div>
+      <div class="hdesc" style="text-align:left;margin-top:6px;">Analyse without executing changes. Toggle: Shift+Tab or --plan flag. Use for major refactors, irreversible operations, or complex multi-step tasks before committing.</div>
+    </div>
+    <div class="hook-box" id="cmd-slash" style="--hc:#f59e0b;--hglow:#f59e0b44;min-width:auto;">
+      <div class="hname" style="color:#fbbf24">.claude/commands/ vs ~/.claude/commands/</div>
+      <div class="hdesc" style="text-align:left;margin-top:6px;"><strong style="color:#4ade80">.claude/commands/</strong> → team-shared, committed to repo, available to everyone.<br><strong style="color:#a78bfa">~/.claude/commands/</strong> → personal only, not committed.<br>Filename becomes the /command name. Use $ARGUMENTS placeholder.</div>
+    </div>
+    <div class="hook-box" id="cmd-fork" style="--hc:#22c55e;--hglow:#22c55e44;min-width:auto;">
+      <div class="hname" style="color:#4ade80">context:fork / fork_session</div>
+      <div class="hdesc" style="text-align:left;margin-top:6px;">Creates a conversation branch preserving current context. Use for exploring alternative approaches without losing current state.</div>
+    </div>
+  </div>`;
+}
+
+const HIER_STEPS = [
+  {title:"Global config — widest scope",color:"#818cf8",border:"#6366f1",
+   desc:"~/.claude/CLAUDE.md applies to ALL projects for this user. Lowest priority — any project or subdirectory config overrides it. Good for personal style preferences like preferred language or response format.",
+   code:`# ~/.claude/CLAUDE.md\n# Applies everywhere for this user\nAlways respond in TypeScript.\nPrefer functional programming patterns.\nMax line length: 100 characters.`,
+   active:"global"},
+  {title:"Project config — team scope",color:"#4ade80",border:"#22c55e",
+   desc:"CLAUDE.md at the project root applies to the whole project. Team-shared and committed to version control. Overrides global config. Sets project-specific conventions, architecture rules, test requirements.",
+   code:`# <project-root>/CLAUDE.md\n# Applies to whole project — committed to git\nThis is a Next.js 14 project using App Router.\nAll API routes live in /src/app/api/\nRun 'npm test' before suggesting any changes.\nNever modify migration files directly.`,
+   active:"project"},
+  {title:"Subdirectory config — narrowest scope, highest priority",color:"#7dd3fc",border:"#38bdf8",
+   desc:"CLAUDE.md inside a subdirectory (e.g. /src/api/) only applies when Claude is working IN that directory. It wins all conflicts with parent configs. Exam trap: it does NOT apply globally just because it exists.",
+   code:`# <project>/src/api/CLAUDE.md\n# Only active when Claude works in /src/api/\n# Overrides project-root CLAUDE.md for this dir\nAll handlers must validate input with zod.\nReturn RFC 7807 Problem Details for errors.\nDo not use raw SQL — use the ORM only.`,
+   active:"subdir"},
+  {title:"Conflict resolution — deepest scope wins",color:"#f59e0b",border:"#f59e0b",
+   desc:"When the same setting appears at multiple levels, the most specific (deepest) scope wins. If global says 'use TypeScript' and the project says 'use JavaScript', project wins. If subdirectory says 'use Python', subdirectory wins.",
+   code:`# Precedence chain (left = lowest, right = highest):\n# ~/.claude/CLAUDE.md\n#   → project/CLAUDE.md\n#       → project/src/api/CLAUDE.md  ← wins\n\n# Exam tip:\n# Subdirectory ONLY applies in that directory\n# It does NOT propagate upward or globally`,
+   active:"all"},
+];
+
+const HOOK_STEPS = [
+  {title:"PreToolUse hook",color:"#fbbf24",border:"#f59e0b",
+   desc:"Fires before a tool executes. This is where you put guardrails — validate inputs, check for dangerous commands, enforce policies. Exit code 2 blocks the tool call entirely. The model cannot bypass this.",
+   code:`# .claude/settings.json\n{\n  "hooks": {\n    "PreToolUse": [{\n      "matcher": "bash",\n      "hooks": [{"type":"command",\n        "command": "check_dangerous_cmd.sh"\n      }]\n    }]\n  }\n}\n# Exit 2 from check_dangerous_cmd.sh → tool blocked`,
+   active:"pre"},
+  {title:"PostToolUse hook",color:"#4ade80",border:"#22c55e",
+   desc:"Fires after a tool executes. Use for linting, logging, compliance checks, or metrics. Cannot un-run the tool, but can log what happened or trigger follow-up actions.",
+   code:`# PostToolUse — run linter after file edits\n{\n  "hooks": {\n    "PostToolUse": [{\n      "matcher": "text_editor",\n      "hooks": [{"type":"command",\n        "command": "npm run lint -- --fix"\n      }]\n    }]\n  }\n}`,
+   active:"post"},
+  {title:"Exit codes — 0, 1, 2",color:"#7dd3fc",border:"#38bdf8",
+   desc:"Exit 0 = allow (hook ran successfully, proceed). Exit 2 = BLOCK (cancel the tool call — non-bypassable by prompt). Exit 1 = hook error (the hook itself failed, but the tool call still proceeds).",
+   code:`#!/bin/bash\n# check_dangerous_cmd.sh\nif echo "$TOOL_INPUT" | grep -q "rm -rf"; then\n  echo "Dangerous command blocked"\n  exit 2   # ← BLOCKS the tool call\nfi\nexit 0   # ← allows the tool call\n\n# exit 1 = hook crashed — tool proceeds anyway`,
+   active:"exits"},
+];
+
+function switchMode(m){
+  mode=m; step=0;
+  document.getElementById('t1').classList.toggle('active',m==='hierarchy');
+  document.getElementById('t2').classList.toggle('active',m==='hooks');
+  document.getElementById('t3').classList.toggle('active',m==='commands');
+  const p=document.getElementById('flowPanel');
+  if(m==='hierarchy') p.innerHTML=buildHierPanel();
+  else if(m==='hooks') p.innerHTML=buildHooksPanel();
+  else p.innerHTML=buildCmdPanel();
+  document.getElementById('phaseTitle').textContent='Press "Next Step" to begin';
+  document.getElementById('phaseTitle').style.color='#7dd3fc';
+  document.getElementById('phaseDesc').textContent=m==='hierarchy'?'Step through the three config levels. See how conflicts resolve.':m==='hooks'?'Step through each hook event and exit code.':'Browse key flags and command types.';
+  document.getElementById('phaseCode').style.display='none';
+  document.getElementById('btnNext').disabled=false;
+  document.getElementById('stepCtr').textContent='Step 0';
+}
+
+document.getElementById('btnNext').addEventListener('click',()=>{
+  if(mode==='hierarchy'){
+    const steps=HIER_STEPS;
+    if(step>=steps.length){return;}
+    const s=steps[step];
+    ['hl-global','hl-project','hl-subdir'].forEach(id=>{const el=document.getElementById(id);if(el){el.classList.remove('active','dim');}});
+    ['ca1','ca2'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('show');});
+    ['ob-global','ob-project'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('show');});
+    if(s.active==='global'){document.getElementById('hl-global').classList.add('active');['hl-project','hl-subdir'].forEach(id=>document.getElementById(id)?.classList.add('dim'));}
+    else if(s.active==='project'){document.getElementById('hl-project').classList.add('active');['hl-global','hl-subdir'].forEach(id=>document.getElementById(id)?.classList.add('dim'));document.getElementById('ob-global')?.classList.add('show');document.getElementById('ca1')?.classList.add('show');}
+    else if(s.active==='subdir'){document.getElementById('hl-subdir').classList.add('active');['hl-global','hl-project'].forEach(id=>document.getElementById(id)?.classList.add('dim'));document.getElementById('ob-global')?.classList.add('show');document.getElementById('ob-project')?.classList.add('show');document.getElementById('ca1')?.classList.add('show');document.getElementById('ca2')?.classList.add('show');}
+    else{['hl-global','hl-project','hl-subdir'].forEach(id=>document.getElementById(id)?.classList.remove('dim'));document.getElementById('ca1')?.classList.add('show');document.getElementById('ca2')?.classList.add('show');document.getElementById('ob-global')?.classList.add('show');document.getElementById('ob-project')?.classList.add('show');}
+    document.getElementById('phaseTitle').textContent=s.title; document.getElementById('phaseTitle').style.color=s.color;
+    document.getElementById('infoCard').style.borderColor=s.border;
+    document.getElementById('phaseDesc').textContent=s.desc;
+    const ce=document.getElementById('phaseCode');ce.style.display='block';ce.textContent=s.code;
+    step++;document.getElementById('stepCtr').textContent=`Step ${step} of ${steps.length}`;document.getElementById('btnNext').disabled=step>=steps.length;
+  } else if(mode==='hooks'){
+    const steps=HOOK_STEPS;
+    if(step>=steps.length) return;
+    const s=steps[step];
+    ['hk-pre','hk-post','hk-notif'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('active');});
+    ['ex-0','ex-1','ex-2'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('active');});
+    if(s.active==='pre') document.getElementById('hk-pre')?.classList.add('active');
+    else if(s.active==='post') document.getElementById('hk-post')?.classList.add('active');
+    else{ ['ex-0','ex-1','ex-2'].forEach(id=>document.getElementById(id)?.classList.add('active')); }
+    document.getElementById('phaseTitle').textContent=s.title; document.getElementById('phaseTitle').style.color=s.color;
+    document.getElementById('infoCard').style.borderColor=s.border;
+    document.getElementById('phaseDesc').textContent=s.desc;
+    const ce=document.getElementById('phaseCode');ce.style.display='block';ce.textContent=s.code;
+    step++;document.getElementById('stepCtr').textContent=`Step ${step} of ${steps.length}`;document.getElementById('btnNext').disabled=step>=steps.length;
+  }
+});
+
+document.getElementById('btnReset').addEventListener('click',()=>switchMode(mode));
+document.getElementById('flowPanel').innerHTML=buildHierPanel();
+</script>
+<footer style="text-align:center;margin-top:32px;font-size:0.72rem;color:#334155;padding-bottom:20px;">CCA-F Study Kit · Created by <a href="https://www.linkedin.com/in/sarang-acharya-87577711/" target="_blank" style="color:#fb923c;text-decoration:none;">Sarang Acharya</a> · <a href="mailto:sarangacharya@gmail.com" style="color:#fb923c;text-decoration:none;">sarangacharya@gmail.com</a></footer>
+</body>
+</html>

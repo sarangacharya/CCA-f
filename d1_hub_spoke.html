@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CCA-F: Hub-and-Spoke Orchestration</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f1117;color:#e2e8f0;min-height:100vh;padding:20px;}
+  a.back{display:inline-block;font-size:0.75rem;color:#6366f1;text-decoration:none;margin-bottom:16px;}
+  a.back:hover{text-decoration:underline;}
+
+  header{text-align:center;margin-bottom:20px;}
+  header h1{font-size:1.4rem;color:#818cf8;letter-spacing:0.04em;}
+  header p{font-size:0.8rem;color:#64748b;margin-top:4px;}
+
+  /* mode tabs */
+  .tabs{display:flex;gap:8px;justify-content:center;margin-bottom:20px;}
+  .tab{padding:7px 20px;border-radius:20px;border:1px solid #334155;font-size:0.8rem;cursor:pointer;transition:all 0.2s;background:#1e2130;color:#94a3b8;}
+  .tab.active{background:#6366f1;color:#fff;border-color:#6366f1;}
+
+  .layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:1060px;margin:0 auto;}
+
+  /* topology panel */
+  .topo{background:#1e2130;border-radius:16px;padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:0;min-height:520px;}
+
+  .tnode{
+    padding:10px 14px;border-radius:10px;text-align:center;border:2px solid transparent;
+    transition:all 0.4s;position:relative;
+  }
+  .tnode .nt{font-size:0.65rem;letter-spacing:0.08em;text-transform:uppercase;opacity:0.55;}
+  .tnode .nn{font-size:0.9rem;font-weight:700;margin:2px 0;}
+  .tnode .nd{font-size:0.68rem;opacity:0.65;line-height:1.3;}
+
+  .node-user    {background:#1a1a2a;border-color:#6366f1;width:180px;}
+  .node-coord   {background:#1a1f3a;border-color:#6366f1;width:200px;}
+  .node-synth   {background:#1a2a3a;border-color:#38bdf8;width:200px;}
+  .node-resp    {background:#1a2a1a;border-color:#22c55e;width:180px;}
+  .node-agent   {background:#1e2130;border-color:#334155;width:140px;font-size:0.8rem;}
+
+  .node-user.active  {box-shadow:0 0 20px #6366f166;border-color:#818cf8;background:#25275a;}
+  .node-coord.active {box-shadow:0 0 20px #6366f166;border-color:#a78bfa;background:#2d2f6e;}
+  .node-synth.active {box-shadow:0 0 20px #38bdf866;border-color:#7dd3fc;background:#1a3a4a;}
+  .node-resp.active  {box-shadow:0 0 20px #22c55e66;border-color:#4ade80;background:#1a3a1a;}
+  .node-agent.active {box-shadow:0 0 16px #f59e0b66;border-color:#fbbf24;background:#2a2a1a;}
+  .node-agent.error  {box-shadow:0 0 16px #ef444466;border-color:#f87171;background:#2a1a1a;}
+  .node-agent.done   {border-color:#22c55e;background:#1a2a1a;}
+  .node-agent.dim    {opacity:0.35;}
+
+  /* arrow primitives */
+  .arr-down{display:flex;flex-direction:column;align-items:center;gap:0;margin:3px 0;}
+  .arr-down .line{width:2px;height:18px;background:#334155;transition:background 0.3s;}
+  .arr-down .tip{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #334155;transition:border-top-color 0.3s;}
+  .arr-down .atag{font-size:0.6rem;color:#475569;margin-top:2px;transition:color 0.3s;}
+  .arr-down.lit .line{background:#818cf8;}
+  .arr-down.lit .tip{border-top-color:#818cf8;}
+  .arr-down.lit .atag{color:#a78bfa;}
+  .arr-down.lit.green .line{background:#22c55e;}
+  .arr-down.lit.green .tip{border-top-color:#22c55e;}
+  .arr-down.lit.cyan  .line{background:#38bdf8;}
+  .arr-down.lit.cyan  .tip{border-top-color:#38bdf8;}
+  .arr-down.lit.red   .line{background:#f87171;}
+  .arr-down.lit.red   .tip{border-top-color:#f87171;}
+
+  /* spoke row */
+  .spoke-row{display:flex;gap:10px;align-items:flex-start;margin:2px 0;}
+  .spoke-col{display:flex;flex-direction:column;align-items:center;gap:0;}
+  .spoke-arr-down{display:flex;flex-direction:column;align-items:center;gap:0;margin:3px 0;}
+  .spoke-arr-down .line{width:2px;height:14px;background:#334155;transition:background 0.3s;}
+  .spoke-arr-down .tip{width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:6px solid #334155;transition:border-top-color 0.3s;}
+
+  /* horizontal spread */
+  .h-spread{display:flex;gap:0;align-items:center;}
+  .h-line{height:2px;background:#334155;transition:background 0.3s;}
+  .h-line.lit{background:#818cf8;}
+  .h-line.lit.amber{background:#f59e0b;}
+
+  .brief-tag{
+    font-size:0.6rem;margin-top:4px;padding:2px 6px;border-radius:4px;
+    background:#0f1117;color:#64748b;max-width:120px;text-align:center;line-height:1.3;
+    transition:all 0.3s;
+  }
+  .brief-tag.wrong{background:#2a1a1a;color:#f87171;border:1px dashed #f87171;}
+  .brief-tag.right{background:#1a2a1a;color:#4ade80;border:1px dashed #22c55e;}
+
+  .summary-tag{
+    font-size:0.58rem;margin-top:3px;padding:2px 6px;border-radius:4px;
+    background:#2a2a1a;color:#fcd34d;border:1px solid #f59e0b;
+    opacity:0;transition:opacity 0.4s;max-width:120px;text-align:center;
+  }
+  .summary-tag.show{opacity:1;}
+
+  .token-tag{
+    font-size:0.6rem;margin-top:2px;padding:2px 6px;border-radius:4px;
+    background:#1a2a1a;color:#4ade80;border:1px solid #22c55e;
+    opacity:0;transition:opacity 0.4s;
+  }
+  .token-tag.show{opacity:1;}
+  .token-tag.bloat{background:#2a1a1a;color:#f87171;border-color:#f87171;}
+
+  /* right panel */
+  .right{display:flex;flex-direction:column;gap:14px;}
+
+  .info-card{background:#1e2130;border-radius:12px;padding:18px 20px;border-left:4px solid #334155;transition:border-color 0.4s;min-height:140px;}
+  .info-card h3{font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;opacity:0.45;margin-bottom:8px;}
+  .info-card .phase{font-size:1.1rem;font-weight:700;margin-bottom:6px;transition:color 0.3s;}
+  .info-card .desc{font-size:0.8rem;line-height:1.6;color:#94a3b8;}
+  .info-card .code{margin-top:10px;background:#0f1117;border-radius:6px;padding:8px 12px;font-family:'Courier New',monospace;font-size:0.72rem;color:#7dd3fc;line-height:1.5;white-space:pre;}
+
+  .trap-card{background:#1a1a2a;border-radius:10px;padding:14px 16px;border:1px solid #6366f133;}
+  .trap-card h4{font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;color:#818cf8;margin-bottom:8px;}
+  .trap-item{font-size:0.75rem;color:#94a3b8;line-height:1.5;padding:4px 0;border-bottom:1px solid #1e2130;}
+  .trap-item:last-child{border-bottom:none;}
+  .trap-item strong{color:#f87171;}
+
+  .controls{display:flex;gap:8px;justify-content:center;margin-top:4px;}
+  button{padding:9px 22px;border-radius:8px;border:none;font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.2s;}
+  #btnNext{background:#6366f1;color:#fff;}
+  #btnNext:hover{background:#818cf8;}
+  #btnNext:disabled{background:#334155;color:#64748b;cursor:default;}
+  #btnReset{background:#1e2130;color:#94a3b8;border:1px solid #334155;}
+  #btnReset:hover{background:#2d3748;}
+  .step-ctr{text-align:center;font-size:0.72rem;color:#475569;margin-top:4px;}
+</style>
+</head>
+<body>
+
+<a href="index.html" class="back">← Back to Study Kit</a>
+
+<header>
+  <h1>CCA-F · D1 · Hub-and-Spoke Orchestration</h1>
+  <p>Decomposition · Isolation · Compaction · Synthesis · Recovery</p>
+</header>
+
+<div class="tabs">
+  <div class="tab active" id="tabHappy" onclick="switchMode('happy')">Happy Path</div>
+  <div class="tab" id="tabRecovery" onclick="switchMode('recovery')">Recovery &amp; Escalation</div>
+</div>
+
+<div class="layout">
+
+  <!-- LEFT: topology -->
+  <div class="topo">
+
+    <!-- User -->
+    <div class="tnode node-user" id="nUser">
+      <div class="nt">Input</div>
+      <div class="nn">User Query</div>
+      <div class="nd">"Research Competitor X's product launch"</div>
+    </div>
+
+    <div class="arr-down" id="arrUC">
+      <div class="line"></div><div class="tip"></div>
+    </div>
+
+    <!-- Coordinator -->
+    <div class="tnode node-coord" id="nCoord">
+      <div class="nt">Hub</div>
+      <div class="nn">Coordinator</div>
+      <div class="nd">Decomposes &amp; dispatches</div>
+    </div>
+
+    <!-- horizontal spread to 3 agents -->
+    <div style="display:flex;align-items:flex-start;gap:0;margin:4px 0;width:100%;">
+      <div style="flex:1;display:flex;justify-content:center;">
+        <div class="spoke-col">
+          <div class="spoke-arr-down" id="arrCA1"><div class="line"></div><div class="tip"></div></div>
+          <div class="tnode node-agent" id="nA1">
+            <div class="nt">Spoke 1</div>
+            <div class="nn">Press Releases</div>
+          </div>
+          <div class="brief-tag" id="brief1">awaiting brief</div>
+          <div class="summary-tag" id="sum1">Summary: 3 key launch facts</div>
+          <div class="token-tag" id="tok1">~80 tokens</div>
+        </div>
+      </div>
+      <div style="flex:1;display:flex;justify-content:center;">
+        <div class="spoke-col">
+          <div class="spoke-arr-down" id="arrCA2"><div class="line"></div><div class="tip"></div></div>
+          <div class="tnode node-agent" id="nA2">
+            <div class="nt">Spoke 2</div>
+            <div class="nn">Analyst Reports</div>
+          </div>
+          <div class="brief-tag" id="brief2">awaiting brief</div>
+          <div class="summary-tag" id="sum2" style="background:#2a1a1a;color:#fca5a5;border-color:#f87171;">ERROR: timeout</div>
+          <div class="token-tag" id="tok2">~120 tokens</div>
+        </div>
+      </div>
+      <div style="flex:1;display:flex;justify-content:center;">
+        <div class="spoke-col">
+          <div class="spoke-arr-down" id="arrCA3"><div class="line"></div><div class="tip"></div></div>
+          <div class="tnode node-agent" id="nA3">
+            <div class="nt">Spoke 3</div>
+            <div class="nn">Social Sentiment</div>
+          </div>
+          <div class="brief-tag" id="brief3">awaiting brief</div>
+          <div class="summary-tag" id="sum3">Summary: Mixed sentiment</div>
+          <div class="token-tag" id="tok3">~95 tokens</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- arrows back up to synthesizer -->
+    <div style="display:flex;align-items:flex-end;gap:0;width:100%;margin:2px 0;justify-content:center;">
+      <div style="flex:1;display:flex;justify-content:center;">
+        <div class="arr-down" id="arrA1S" style="transform:rotate(180deg);">
+          <div class="line"></div><div class="tip"></div>
+        </div>
+      </div>
+      <div style="flex:1;display:flex;justify-content:center;">
+        <div class="arr-down" id="arrA2S" style="transform:rotate(180deg);">
+          <div class="line"></div><div class="tip"></div>
+        </div>
+      </div>
+      <div style="flex:1;display:flex;justify-content:center;">
+        <div class="arr-down" id="arrA3S" style="transform:rotate(180deg);">
+          <div class="line"></div><div class="tip"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Synthesizer -->
+    <div class="tnode node-synth" id="nSynth">
+      <div class="nt">Aggregator</div>
+      <div class="nn">Synthesizer</div>
+      <div class="nd">Combines summaries → unified brief</div>
+    </div>
+
+    <div class="arr-down" id="arrSR">
+      <div class="line"></div><div class="tip"></div>
+    </div>
+
+    <!-- Response -->
+    <div class="tnode node-resp" id="nResp">
+      <div class="nt">Output</div>
+      <div class="nn">Unified Response</div>
+      <div class="nd">Delivered to user</div>
+    </div>
+
+    <!-- recovery badge -->
+    <div id="recoveryBadge" style="margin-top:12px;font-size:0.7rem;text-align:center;color:#64748b;display:none;">
+      Recovery mode: <span id="recoveryMsg">—</span>
+    </div>
+
+  </div>
+
+  <!-- RIGHT: info + traps -->
+  <div class="right">
+
+    <div class="info-card" id="infoCard">
+      <h3>Current Step</h3>
+      <div class="phase" id="phaseTitle">Press "Next Step" to begin</div>
+      <div class="desc"  id="phaseDesc">Walk through how a Coordinator orchestrates multiple subagents. Two modes: Happy Path shows the ideal flow. Recovery shows what happens when a subagent fails.</div>
+      <div class="code"  id="phaseCode" style="display:none;"></div>
+    </div>
+
+    <div class="trap-card">
+      <h4>Exam Traps — hub-and-spoke</h4>
+      <div class="trap-item"><strong>Identical briefs</strong> → identical tool calls → redundant output. Fix is in the Coordinator, not the synthesizer.</div>
+      <div class="trap-item"><strong>Full transcripts leaked up</strong> → orchestrator token cost 3–10× higher than summary-only returns.</div>
+      <div class="trap-item"><strong>Worker-to-worker edges</strong> → mesh topology. Breaks isolation, causes context explosion.</div>
+      <div class="trap-item"><strong>Deduplication at synthesizer</strong> is wrong answer — fix decomposition upstream, not downstream.</div>
+      <div class="trap-item"><strong>Silent error swallowing</strong> → orchestrator makes decisions without error context. Always propagate structured metadata.</div>
+      <div class="trap-item"><strong>Infinite retry loops</strong> → must cap retries AND define escalation trigger condition.</div>
+    </div>
+
+    <div class="controls">
+      <button id="btnNext">Next Step →</button>
+      <button id="btnReset">Reset</button>
+    </div>
+    <div class="step-ctr" id="stepCtr">Step 0</div>
+
+  </div>
+</div>
+
+<script>
+const HAPPY = [
+  {
+    title:"User Query arrives at Coordinator",
+    color:"#818cf8",
+    border:"#6366f1",
+    desc:"A user sends a broad research request. The Coordinator (hub) receives it. Its job is NOT to answer — it's to decompose the task into distinct, non-overlapping work slices.",
+    code:`coordinator_goal = "Research Competitor X's product launch"
+# Coordinator must split this into distinct scopes
+# NOT: send identical brief to all 3 agents`,
+    activeTopo:["nUser","nCoord"],
+    arrows:["arrUC"],
+    briefs:[null,null,null], wrongBriefs:false,
+    summaryShow:[false,false,false], tokShow:[false,false,false],
+    arrowsUp:[], arrowSR:false, synthActive:false, respActive:false,
+  },
+  {
+    title:"WRONG: Identical Briefs (anti-pattern)",
+    color:"#f87171",
+    border:"#ef4444",
+    desc:"If the Coordinator sends the same broad task to all 3 agents, they all scrape the same sources → repetitive output. This is the market intelligence exam trap. The fix is upstream in the Coordinator, not at the synthesizer.",
+    code:`# ANTI-PATTERN — identical briefs
+briefs = [coordinator_goal,   # agent 1
+          coordinator_goal,   # agent 2  ← same!
+          coordinator_goal]   # agent 3  ← same!
+# Result: 3 agents scrape identical press releases`,
+    activeTopo:["nCoord"],
+    arrows:["arrUC"],
+    briefs:["Research Competitor X","Research Competitor X","Research Competitor X"],
+    wrongBriefs:true,
+    summaryShow:[false,false,false], tokShow:[false,false,false],
+    arrowsUp:[], arrowSR:false, synthActive:false, respActive:false,
+  },
+  {
+    title:"CORRECT: Task Decomposition — distinct scopes",
+    color:"#4ade80",
+    border:"#22c55e",
+    desc:"The Coordinator assigns each agent a NON-OVERLAPPING scope. Now each subagent focuses on a different data source. Outputs will be complementary, not duplicative.",
+    code:`# CORRECT — distinct briefs per role
+briefs = [
+  ("press_agent",    "Find 3 facts from official press releases"),
+  ("analyst_agent",  "Summarise analyst & financial report coverage"),
+  ("social_agent",   "Gauge community/social sentiment — top 3 themes"),
+]`,
+    activeTopo:["nCoord","nA1","nA2","nA3"],
+    arrows:["arrUC","arrCA1","arrCA2","arrCA3"],
+    briefs:["Official press releases only","Analyst & financial reports","Social & community sentiment"],
+    wrongBriefs:false,
+    summaryShow:[false,false,false], tokShow:[false,false,false],
+    arrowsUp:[], arrowSR:false, synthActive:false, respActive:false,
+  },
+  {
+    title:"Isolated Context — subagents run independently",
+    color:"#fbbf24",
+    border:"#f59e0b",
+    desc:"Each subagent receives ONLY its own brief — not the full coordinator history, not other agents' outputs. This is context isolation. Each runs its own independent Think/Act/Observe loop.",
+    code:`# Each subagent gets ONLY its brief — nothing else
+def run_subagent(brief):
+    messages = [{"role": "user", "content": brief}]
+    # No parent context. No peer context.
+    # Isolated context window.
+    return run_agentic_loop(messages)`,
+    activeTopo:["nA1","nA2","nA3"],
+    arrows:["arrCA1","arrCA2","arrCA3"],
+    briefs:["Official press releases only","Analyst & financial reports","Social & community sentiment"],
+    wrongBriefs:false,
+    summaryShow:[false,false,false], tokShow:[false,false,false],
+    arrowsUp:[], arrowSR:false, synthActive:false, respActive:false,
+  },
+  {
+    title:"Compaction — summaries only flow back up",
+    color:"#fbbf24",
+    border:"#f59e0b",
+    desc:"Each agent returns a SUMMARY, not its full message transcript. This is compaction. If full transcripts were passed to the synthesizer, token cost would be 3–10× higher. The synthesizer only needs the compressed output.",
+    code:`# COMPACTION: return summary only
+def run_subagent(brief):
+    messages = [...]
+    result = run_agentic_loop(messages)
+    # Return summary — NOT full messages list
+    return result.final_text  # ~50-150 tokens
+
+# vs LEAKY (anti-pattern):
+# return messages  # 800-1800 tokens — 10× cost!`,
+    activeTopo:["nA1","nA2","nA3"],
+    arrows:["arrCA1","arrCA2","arrCA3"],
+    briefs:["Official press releases only","Analyst & financial reports","Social & community sentiment"],
+    wrongBriefs:false,
+    summaryShow:[true,true,true], tokShow:[true,true,true],
+    arrowsUp:["arrA1S","arrA2S","arrA3S"], arrowSR:false, synthActive:false, respActive:false,
+  },
+  {
+    title:"Synthesis — Synthesizer combines all summaries",
+    color:"#7dd3fc",
+    border:"#38bdf8",
+    desc:"The Coordinator passes all 3 summaries to a Synthesizer agent. The Synthesizer re-enters an agentic loop with the original user goal + all summaries as context, producing a unified, coherent response.",
+    code:`summaries = [s1, s2, s3]  # 3 compact summaries
+synthesis_prompt = f"""
+Original goal: {coordinator_goal}
+
+Research summaries:
+Agent 1 (Press): {summaries[0]}
+Agent 2 (Analyst): {summaries[1]}
+Agent 3 (Social): {summaries[2]}
+
+Write a unified competitive analysis report.
+"""
+final = run_agentic_loop([{"role":"user","content":synthesis_prompt}])`,
+    activeTopo:["nSynth"],
+    arrows:["arrA1S","arrA2S","arrA3S"],
+    briefs:["Official press releases only","Analyst & financial reports","Social & community sentiment"],
+    wrongBriefs:false,
+    summaryShow:[true,true,true], tokShow:[true,true,true],
+    arrowsUp:["arrA1S","arrA2S","arrA3S"], arrowSR:false, synthActive:true, respActive:false,
+  },
+  {
+    title:"Unified Response delivered to user",
+    color:"#4ade80",
+    border:"#22c55e",
+    desc:"The Synthesizer's output is the final answer — a coherent report covering all research angles. The user receives one unified response, not three separate summaries. This is the synthesizer/aggregator pattern.",
+    code:`# Final unified response
+print(final.content)
+# → "Competitor X's product launch shows strong
+#    market reception. Press coverage highlights...
+#    Analyst sentiment is cautiously positive...
+#    Social media trending positively with..."`,
+    activeTopo:["nResp"],
+    arrows:[],
+    briefs:["Official press releases only","Analyst & financial reports","Social & community sentiment"],
+    wrongBriefs:false,
+    summaryShow:[true,true,true], tokShow:[true,true,true],
+    arrowsUp:["arrA1S","arrA2S","arrA3S"], arrowSR:true, synthActive:false, respActive:true,
+  },
+];
+
+const RECOVERY = [
+  {
+    title:"Normal dispatch — all 3 agents sent distinct briefs",
+    color:"#818cf8", border:"#6366f1",
+    desc:"Coordinator has correctly decomposed the task. 3 agents are dispatched with isolated, distinct contexts. Everything looks fine so far.",
+    code:`# Coordinator dispatches normally
+results = await asyncio.gather(
+    run_subagent("Official press releases only"),
+    run_subagent("Analyst & financial reports"),
+    run_subagent("Social & community sentiment"),
+    return_exceptions=True  # capture failures!
+)`,
+    activeTopo:["nCoord","nA1","nA2","nA3"],
+    arrows:["arrUC","arrCA1","arrCA2","arrCA3"],
+    briefs:["Official press releases only","Analyst & financial reports","Social & community sentiment"],
+    wrongBriefs:false, errorAgent:null,
+    summaryShow:[false,false,false], tokShow:[false,false,false],
+    arrowsUp:[], arrowSR:false, synthActive:false, respActive:false,
+    recoveryMsg:""
+  },
+  {
+    title:"Subagent 2 fails — structured error returned",
+    color:"#f87171", border:"#ef4444",
+    desc:"Agent 2 (Analyst Reports) fails with a database timeout. Instead of silently swallowing the error, it returns structured error metadata. The Coordinator can now make an informed recovery decision.",
+    code:`# STRUCTURED ERROR — not a silent failure
+error_result = {
+    "type": "timeout",
+    "severity": "high",
+    "source": "analyst_agent",
+    "message": "DB connection timed out after 30s",
+    "action": "retry_once"   # ← recovery hint
+}
+# Coordinator receives this instead of a summary`,
+    activeTopo:["nCoord"],
+    arrows:["arrCA2"],
+    briefs:["Official press releases only","Analyst & financial reports","Social & community sentiment"],
+    wrongBriefs:false, errorAgent:"nA2",
+    summaryShow:[true,false,true], tokShow:[true,false,true],
+    arrowsUp:["arrA1S","arrA3S"], arrowSR:false, synthActive:false, respActive:false,
+    recoveryMsg:"Agent 2 failed — evaluating recovery strategy"
+  },
+  {
+    title:"Coordinator evaluates — retry decision",
+    color:"#fbbf24", border:"#f59e0b",
+    desc:"The Coordinator reads the error metadata and checks: retry_count < max_retries? If yes, retry with a modified brief (maybe a different data source). This is programmatic recovery, not an infinite loop.",
+    code:`# Coordinator's recovery logic
+def handle_failure(error, retry_count, max_retries=2):
+    if retry_count < max_retries:
+        # Retry with alternative brief
+        alt_brief = "Use web search for analyst coverage"
+        return run_subagent(alt_brief)
+    else:
+        # Retries exhausted → escalate
+        return escalate_to_human(error)
+
+# Confidence check
+if confidence_score < 0.6:
+    return escalate_to_human(reason="low confidence")`,
+    activeTopo:["nCoord"],
+    arrows:["arrCA2"],
+    briefs:["Official press releases only","[RETRY] Web analyst search","Social & community sentiment"],
+    wrongBriefs:false, errorAgent:"nA2",
+    summaryShow:[true,false,true], tokShow:[true,false,true],
+    arrowsUp:["arrA1S","arrA3S"], arrowSR:false, synthActive:false, respActive:false,
+    recoveryMsg:"Retrying Agent 2 with alternative brief"
+  },
+  {
+    title:"Retry succeeds — all 3 summaries now available",
+    color:"#4ade80", border:"#22c55e",
+    desc:"The retry with the alternative brief succeeds. All 3 summaries are now available. The Coordinator passes them to the Synthesizer as normal. Recovery is transparent to the user.",
+    code:`# Retry succeeded
+retry_result = run_subagent("Use web search for analyst coverage")
+# Replace failed result with retry result
+summaries[1] = retry_result.final_text
+
+# Now proceed to synthesis as normal
+final = synthesizer(summaries)`,
+    activeTopo:["nA2","nSynth"],
+    arrows:["arrCA2","arrA1S","arrA2S","arrA3S"],
+    briefs:["Official press releases only","[RETRY] Web analyst search","Social & community sentiment"],
+    wrongBriefs:false, errorAgent:null,
+    summaryShow:[true,true,true], tokShow:[true,true,true],
+    arrowsUp:["arrA1S","arrA2S","arrA3S"], arrowSR:false, synthActive:true, respActive:false,
+    recoveryMsg:"Retry succeeded — proceeding to synthesis"
+  },
+  {
+    title:"Escalation path — if retries exhausted",
+    color:"#a78bfa", border:"#8b5cf6",
+    desc:"If max retries are reached, or confidence score is below threshold, the Coordinator escalates to a human. The escalation includes structured context so the human understands what failed and why — not a bare error dump.",
+    code:`# ESCALATION — retries exhausted or low confidence
+def escalate_to_human(error, partial_results):
+    return {
+        "status": "escalated",
+        "reason": error["message"],
+        "partial_data": partial_results,  # what we have
+        "action_needed": "Manual analyst report review",
+        "confidence": 0.4  # below threshold
+    }
+# Anti-pattern: infinite retry loop — never escalating`,
+    activeTopo:["nCoord"],
+    arrows:[],
+    briefs:["Official press releases only","[FAILED — escalated]","Social & community sentiment"],
+    wrongBriefs:false, errorAgent:"nA2",
+    summaryShow:[true,false,true], tokShow:[true,false,true],
+    arrowsUp:["arrA1S","arrA3S"], arrowSR:false, synthActive:false, respActive:false,
+    recoveryMsg:"Max retries hit → escalating to human with context"
+  },
+];
+
+let mode = 'happy';
+let steps = HAPPY;
+let step = 0;
+
+function switchMode(m) {
+  mode = m;
+  steps = m === 'happy' ? HAPPY : RECOVERY;
+  document.getElementById('tabHappy').classList.toggle('active', m==='happy');
+  document.getElementById('tabRecovery').classList.toggle('active', m==='recovery');
+  resetAll();
+}
+
+const ALL_TOPO = ['nUser','nCoord','nA1','nA2','nA3','nSynth','nResp'];
+const ALL_ARROWS = ['arrUC','arrCA1','arrCA2','arrCA3','arrA1S','arrA2S','arrA3S','arrSR'];
+
+function resetAll() {
+  step = 0;
+  ALL_TOPO.forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.remove('active','error','done','dim');
+  });
+  ALL_ARROWS.forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.classList.remove('lit','green','cyan','amber','red');
+  });
+  ['brief1','brief2','brief3'].forEach((id,i) => {
+    const el = document.getElementById(id);
+    el.textContent = 'awaiting brief';
+    el.className = 'brief-tag';
+  });
+  ['sum1','sum2','sum3'].forEach(id => {
+    document.getElementById(id).classList.remove('show');
+  });
+  ['tok1','tok2','tok3'].forEach(id => {
+    document.getElementById(id).classList.remove('show','bloat');
+  });
+  document.getElementById('arrSR').classList.remove('lit','cyan');
+  document.getElementById('infoCard').style.borderColor = '#334155';
+  document.getElementById('phaseTitle').textContent = 'Press "Next Step" to begin';
+  document.getElementById('phaseTitle').style.color = '#e2e8f0';
+  document.getElementById('phaseDesc').textContent = 'Walk through the steps one at a time.';
+  document.getElementById('phaseCode').style.display = 'none';
+  document.getElementById('recoveryBadge').style.display = 'none';
+  document.getElementById('stepCtr').textContent = 'Step 0 of ' + steps.length;
+  document.getElementById('btnNext').disabled = false;
+}
+
+function applyStep(s) {
+  // dim all topo nodes first
+  ALL_TOPO.forEach(id => {
+    document.getElementById(id).classList.remove('active','error','done');
+    document.getElementById(id).classList.add('dim');
+  });
+  ALL_ARROWS.forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.classList.remove('lit','green','cyan','amber','red');
+  });
+
+  // activate specified nodes
+  s.activeTopo.forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.remove('dim');
+    el.classList.add('active');
+  });
+  // un-dim nodes that are done (shown before)
+  if(mode==='happy' && step >= 3) {
+    ['nA1','nA2','nA3'].forEach(id=>{
+      const el = document.getElementById(id);
+      if(!s.activeTopo.includes(id)){el.classList.remove('dim');el.classList.add('done');}
+    });
+  }
+
+  // error agent
+  if(s.errorAgent) {
+    const el = document.getElementById(s.errorAgent);
+    el.classList.remove('dim','active','done');
+    el.classList.add('error');
+  }
+
+  // arrows
+  s.arrows.forEach(id => {
+    const el = document.getElementById(id);
+    if(!el) return;
+    if(id.startsWith('arrA') && id.endsWith('S')) { el.classList.add('lit','amber'); }
+    else if(id === 'arrSR') { el.classList.add('lit','cyan'); }
+    else if(s.errorAgent && (id==='arrCA2')) { el.classList.add('lit','red'); }
+    else { el.classList.add('lit'); }
+  });
+  if(s.arrowsUp) s.arrowsUp.forEach(id=>{ const el=document.getElementById(id); if(el){el.classList.add('lit','amber');}});
+  if(s.arrowSR) { document.getElementById('arrSR').classList.add('lit','cyan'); }
+
+  // briefs
+  ['brief1','brief2','brief3'].forEach((id,i)=>{
+    const el = document.getElementById(id);
+    if(s.briefs[i]) {
+      el.textContent = s.briefs[i];
+      el.className = s.wrongBriefs ? 'brief-tag wrong' : 'brief-tag right';
+    } else {
+      el.textContent = 'awaiting brief';
+      el.className = 'brief-tag';
+    }
+  });
+
+  // summaries
+  s.summaryShow.forEach((show,i)=>{
+    const el = document.getElementById('sum'+(i+1));
+    if(show) el.classList.add('show'); else el.classList.remove('show');
+  });
+  s.tokShow.forEach((show,i)=>{
+    const el = document.getElementById('tok'+(i+1));
+    if(show) el.classList.add('show'); else el.classList.remove('show');
+  });
+
+  // synthesizer / resp
+  if(s.synthActive) document.getElementById('nSynth').classList.replace?.('dim','active') || (()=>{ const el=document.getElementById('nSynth'); el.classList.remove('dim'); el.classList.add('active'); })();
+  if(s.respActive) {
+    const el = document.getElementById('nResp');
+    el.classList.remove('dim'); el.classList.add('active');
+  }
+
+  // info card
+  document.getElementById('infoCard').style.borderColor = s.border;
+  document.getElementById('phaseTitle').textContent = s.title;
+  document.getElementById('phaseTitle').style.color = s.color;
+  document.getElementById('phaseDesc').textContent = s.desc;
+  const codeEl = document.getElementById('phaseCode');
+  codeEl.style.display = 'block';
+  codeEl.textContent = s.code;
+
+  // recovery badge
+  const rb = document.getElementById('recoveryBadge');
+  if(s.recoveryMsg) {
+    rb.style.display = 'block';
+    document.getElementById('recoveryMsg').textContent = s.recoveryMsg;
+  } else { rb.style.display = 'none'; }
+
+  document.getElementById('stepCtr').textContent = `Step ${step} of ${steps.length}`;
+  document.getElementById('btnNext').disabled = step >= steps.length;
+}
+
+document.getElementById('btnNext').addEventListener('click', ()=>{
+  if(step >= steps.length) return;
+  applyStep(steps[step]);
+  step++;
+});
+
+document.getElementById('btnReset').addEventListener('click', resetAll);
+
+resetAll();
+</script>
+<footer style="text-align:center;margin-top:32px;font-size:0.72rem;color:#334155;padding-bottom:20px;">CCA-F Study Kit · Created by <a href="https://www.linkedin.com/in/sarang-acharya-87577711/" target="_blank" style="color:#fb923c;text-decoration:none;">Sarang Acharya</a> · <a href="mailto:sarangacharya@gmail.com" style="color:#fb923c;text-decoration:none;">sarangacharya@gmail.com</a></footer>
+</body>
+</html>

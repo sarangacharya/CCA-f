@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CCA-F: Structured Output & Retry</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f1117;color:#e2e8f0;min-height:100vh;padding:20px;}
+  a.back{display:inline-block;font-size:0.75rem;color:#fbbf24;text-decoration:none;margin-bottom:16px;}
+  a.back:hover{text-decoration:underline;}
+  header{text-align:center;margin-bottom:20px;}
+  header h1{font-size:1.4rem;color:#fcd34d;letter-spacing:0.04em;}
+  header p{font-size:0.8rem;color:#64748b;margin-top:4px;}
+  .tabs{display:flex;gap:8px;justify-content:center;margin-bottom:20px;flex-wrap:wrap;}
+  .tab{padding:7px 16px;border-radius:20px;border:1px solid #334155;font-size:0.78rem;cursor:pointer;transition:all 0.2s;background:#1e2130;color:#94a3b8;}
+  .tab.active{background:#f59e0b;color:#000;border-color:#f59e0b;font-weight:700;}
+  .layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:1060px;margin:0 auto;}
+
+  .flow{background:#1e2130;border-radius:16px;padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:0;min-height:460px;}
+  .fnode{padding:10px 16px;border-radius:10px;text-align:center;border:2px solid transparent;transition:all 0.4s;width:220px;}
+  .fnode .nt{font-size:0.62rem;letter-spacing:0.08em;text-transform:uppercase;opacity:0.5;}
+  .fnode .nn{font-size:0.88rem;font-weight:700;margin:3px 0 2px;}
+  .fnode .nd{font-size:0.68rem;opacity:0.65;line-height:1.3;}
+  .n-prompt{background:#1a2a1a;border-color:#22c55e;}
+  .n-claude{background:#1a1f3a;border-color:#6366f1;}
+  .n-valid {background:#1a2a3a;border-color:#38bdf8;}
+  .n-pass  {background:#1a2a1a;border-color:#22c55e;}
+  .n-fail  {background:#2a1a1a;border-color:#f87171;}
+  .n-amber {background:#2a2a1a;border-color:#f59e0b;}
+  .fnode.active{box-shadow:0 0 18px var(--glow);}
+  .n-prompt.active{--glow:#22c55e66;background:#1a3a1a;}
+  .n-claude.active{--glow:#6366f166;background:#2d2f6e;}
+  .n-valid.active {--glow:#38bdf866;background:#1a3a4a;}
+  .n-pass.active  {--glow:#22c55e66;background:#1a3a1a;}
+  .n-fail.active  {--glow:#f8717166;background:#3a1a1a;}
+  .n-amber.active {--glow:#f59e0b66;background:#3a3a1a;}
+  .fnode.dim{opacity:0.3;}
+  .farr{display:flex;flex-direction:column;align-items:center;margin:3px 0;}
+  .farr .line{width:2px;height:20px;background:#334155;transition:background 0.3s;}
+  .farr .tip{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #334155;transition:border-top-color 0.3s;}
+  .farr .atag{font-size:0.62rem;color:#475569;margin-top:2px;white-space:nowrap;transition:color 0.3s;}
+  .farr.lit-g .line{background:#22c55e;} .farr.lit-g .tip{border-top-color:#22c55e;} .farr.lit-g .atag{color:#4ade80;}
+  .farr.lit-r .line{background:#f87171;} .farr.lit-r .tip{border-top-color:#f87171;} .farr.lit-r .atag{color:#fca5a5;}
+  .farr.lit-b .line{background:#818cf8;} .farr.lit-b .tip{border-top-color:#818cf8;} .farr.lit-b .atag{color:#a78bfa;}
+  .farr.lit-a .line{background:#f59e0b;} .farr.lit-a .tip{border-top-color:#f59e0b;} .farr.lit-a .atag{color:#fbbf24;}
+
+  .retry-loop{width:100%;margin:4px 0;display:flex;align-items:center;justify-content:flex-end;padding-right:10px;gap:6px;font-size:0.62rem;color:#475569;opacity:0;transition:opacity 0.3s;}
+  .retry-loop.show{opacity:1;color:#f87171;}
+  .retry-loop svg path{stroke:#f87171;}
+
+  .batch-table{width:100%;border-collapse:collapse;font-size:0.72rem;}
+  .batch-table th{background:#0f1117;padding:6px 10px;text-align:left;color:#64748b;font-weight:600;font-size:0.65rem;text-transform:uppercase;}
+  .batch-table td{padding:6px 10px;border-bottom:1px solid #1e2130;}
+  .batch-table tr.active-row td{background:#1a2a1a;color:#4ade80;}
+  .highlight-cell{font-weight:700;color:#fbbf24;}
+
+  .right{display:flex;flex-direction:column;gap:14px;}
+  .info-card{background:#1e2130;border-radius:12px;padding:18px 20px;border-left:4px solid #f59e0b;min-height:130px;}
+  .info-card h3{font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;opacity:0.45;margin-bottom:8px;}
+  .info-card .phase{font-size:1.05rem;font-weight:700;margin-bottom:6px;color:#fbbf24;}
+  .info-card .desc{font-size:0.8rem;line-height:1.6;color:#94a3b8;}
+  .info-card .code{margin-top:10px;background:#0f1117;border-radius:6px;padding:8px 12px;font-family:'Courier New',monospace;font-size:0.72rem;color:#7dd3fc;line-height:1.5;white-space:pre;}
+  .trap-card{background:#2a2a1a;border-radius:10px;padding:14px 16px;border:1px solid #f59e0b33;}
+  .trap-card h4{font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;color:#fbbf24;margin-bottom:8px;}
+  .trap-item{font-size:0.75rem;color:#94a3b8;line-height:1.5;padding:4px 0;border-bottom:1px solid #1e2130;}
+  .trap-item:last-child{border-bottom:none;}
+  .trap-item strong{color:#f87171;}
+  .controls{display:flex;gap:8px;justify-content:center;margin-top:4px;}
+  button{padding:9px 22px;border-radius:8px;border:none;font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.2s;}
+  #btnNext{background:#f59e0b;color:#000;}
+  #btnNext:hover{background:#fbbf24;}
+  #btnNext:disabled{background:#334155;color:#64748b;cursor:default;}
+  #btnReset{background:#1e2130;color:#94a3b8;border:1px solid #334155;}
+  .step-ctr{text-align:center;font-size:0.72rem;color:#475569;margin-top:4px;}
+</style>
+</head>
+<body>
+<a href="index.html" class="back">← Back to Study Kit</a>
+<header>
+  <h1>CCA-F · D4 · Structured Output &amp; Prompt Engineering</h1>
+  <p>Retry loop · JSON schema · Batch API · Few-shot placement · Self-evaluation</p>
+</header>
+<div class="tabs">
+  <div class="tab active" id="t1" onclick="switchMode('retry')">Structured Output + Retry</div>
+  <div class="tab" id="t2" onclick="switchMode('batch')">Batch API</div>
+  <div class="tab" id="t3" onclick="switchMode('fewshot')">Few-shot &amp; Self-eval</div>
+</div>
+<div class="layout">
+  <div class="flow" id="flowPanel"></div>
+  <div class="right">
+    <div class="info-card" id="infoCard">
+      <h3>Current Step</h3>
+      <div class="phase" id="phaseTitle">Press "Next Step" to begin</div>
+      <div class="desc"  id="phaseDesc">Three modes: Retry shows the self-healing structured output loop. Batch API compares sync vs async. Few-shot covers placement and self-eval limitations.</div>
+      <div class="code"  id="phaseCode" style="display:none;"></div>
+    </div>
+    <div class="trap-card">
+      <h4>Exam Traps — D4 Prompt Engineering</h4>
+      <div class="trap-item"><strong>tool_use for structured output</strong> works even if tool never executes — extract from arguments.</div>
+      <div class="trap-item"><strong>Batch API: 50% cost, 24-hour latency</strong> — not for real-time use cases.</div>
+      <div class="trap-item"><strong>Few-shot examples in user message</strong> — better than system prompt for consistency.</div>
+      <div class="trap-item"><strong>Claude cannot reliably self-assess</strong> without explicit rubrics — biased toward favorable self-rating.</div>
+      <div class="trap-item"><strong>Optional schema fields</strong> prevent hallucination — don't mark everything required.</div>
+      <div class="trap-item"><strong>Retry loop feeds validator errors BACK</strong> to the model — not just retries blindly.</div>
+    </div>
+    <div class="controls">
+      <button id="btnNext">Next Step →</button>
+      <button id="btnReset">Reset</button>
+    </div>
+    <div class="step-ctr" id="stepCtr">Step 0</div>
+  </div>
+</div>
+<script>
+let mode='retry',step=0;
+
+function buildRetryPanel(){
+  return `
+    <div class="fnode n-prompt" id="rn-schema"><div class="nt">Setup</div><div class="nn">Define JSON Schema Tool</div><div class="nd">Enforce output shape via tool_use</div></div>
+    <div class="farr lit-g" id="ra1"><div class="line"></div><div class="tip"></div><div class="atag">force tool_choice: "tool"</div></div>
+    <div class="fnode n-claude" id="rn-claude"><div class="nt">Claude</div><div class="nn">Generates tool_use block</div><div class="nd">Arguments = your structured output</div></div>
+    <div class="farr" id="ra2"><div class="line"></div><div class="tip"></div><div class="atag">validate arguments vs schema</div></div>
+    <div class="fnode n-valid" id="rn-valid"><div class="nt">Your App</div><div class="nn">Validator (JSON Schema)</div><div class="nd">Check required fields, types, constraints</div></div>
+    <div style="display:flex;gap:12px;margin:4px 0;width:100%;justify-content:space-around;">
+      <div style="display:flex;flex-direction:column;align-items:center;flex:1;">
+        <div class="farr" id="ra-pass"><div class="line"></div><div class="tip"></div><div class="atag">valid ✓</div></div>
+        <div class="fnode n-pass" id="rn-pass" style="width:140px;"><div class="nn">Return Result</div><div class="nd">Loop exits</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;flex:1;">
+        <div class="farr" id="ra-fail"><div class="line"></div><div class="tip"></div><div class="atag">invalid ✗</div></div>
+        <div class="fnode n-fail" id="rn-fail" style="width:140px;"><div class="nn">Inject Error</div><div class="nd">Feed error back to model</div></div>
+      </div>
+    </div>
+    <div class="retry-loop" id="retryLoop">
+      <svg width="50" height="20" viewBox="0 0 50 20" fill="none"><path d="M 44 4 Q 48 4 48 10 Q 48 16 44 16 L 6 16" stroke="#f87171" stroke-width="1.5" fill="none"/><polyline points="10,12 4,16 10,20" stroke="#f87171" stroke-width="1.5" fill="none"/></svg>
+      retry → back to Claude with error context
+    </div>
+    <div class="fnode n-amber" id="rn-max" style="margin-top:4px;"><div class="nt">Safety</div><div class="nn">Max retries cap</div><div class="nd">Raise error if exhausted</div></div>`;
+}
+
+function buildBatchPanel(){
+  return `
+  <div style="font-size:0.75rem;color:#64748b;text-align:center;margin-bottom:12px;">Sync API vs Batch API comparison</div>
+  <table class="batch-table">
+    <tr><th>Property</th><th>Sync (Messages API)</th><th>Batch API</th></tr>
+    <tr id="br-latency"><td>Latency</td><td>Seconds</td><td class="highlight-cell">Up to 24 hours</td></tr>
+    <tr id="br-cost"><td>Cost</td><td>Full price</td><td class="highlight-cell">50% discount</td></tr>
+    <tr id="br-volume"><td>Volume</td><td>One at a time</td><td class="highlight-cell">Up to 10,000 requests</td></tr>
+    <tr id="br-use"><td>Use case</td><td>Real-time UX</td><td class="highlight-cell">Bulk evals, batch scoring</td></tr>
+    <tr id="br-rt"><td>Real-time suitable?</td><td style="color:#4ade80">✓ Yes</td><td style="color:#f87171">✗ No</td></tr>
+  </table>
+  <div style="margin-top:14px;background:#2a2a1a;border:1px solid #f59e0b;border-radius:8px;padding:10px 14px;font-size:0.75rem;color:#fbbf24;width:100%;">
+    <strong>Exam trap:</strong> Batch API offers 50% cost reduction but has up to 24-hour latency. Never use for real-time user-facing responses.
+  </div>
+  <div style="margin-top:8px;background:#0f1117;border-radius:6px;padding:8px 12px;font-family:'Courier New',monospace;font-size:0.7rem;color:#7dd3fc;line-height:1.5;width:100%;">client.beta.messages.batches.create(\n  requests=[...up to 10,000 items...]\n)\n# Poll or wait up to 24h for results\n# 50% cheaper than sync API</div>`;
+}
+
+function buildFewshotPanel(){
+  return `
+  <div style="display:flex;flex-direction:column;gap:10px;width:100%;">
+    <div class="fnode n-prompt" style="width:100%;text-align:left;padding:12px 16px;">
+      <div class="nt">Few-shot placement rule</div>
+      <div class="nn" style="margin:4px 0;font-size:0.82rem;">Put examples in the USER message, not system prompt</div>
+      <div class="nd" style="font-size:0.7rem;margin-top:4px;">User-turn examples are attended to more reliably. System prompt is for persistent instructions, not examples.</div>
+    </div>
+    <div class="fnode n-claude" style="width:100%;text-align:left;padding:12px 16px;">
+      <div class="nt">2–3 examples sweet spot</div>
+      <div class="nn" style="margin:4px 0;font-size:0.82rem;">Cover typical AND edge cases</div>
+      <div class="nd" style="font-size:0.7rem;margin-top:4px;">More than 5 examples rarely improves output and increases token cost. Ensure examples cover the output format you want, not just common cases.</div>
+    </div>
+    <div class="fnode n-fail" style="width:100%;text-align:left;padding:12px 16px;">
+      <div class="nt">Self-evaluation limitation</div>
+      <div class="nn" style="margin:4px 0;font-size:0.82rem;">Claude biased toward favorable self-rating</div>
+      <div class="nd" style="font-size:0.7rem;margin-top:4px;">Never ask Claude to rate its own output without explicit rubrics. Use a separate evaluation prompt with defined criteria. Self-reported confidence is a signal — not a guarantee.</div>
+    </div>
+    <div class="fnode n-valid" style="width:100%;text-align:left;padding:12px 16px;">
+      <div class="nt">Explicit evaluation criteria</div>
+      <div class="nn" style="margin:4px 0;font-size:0.82rem;">Specify rubric + grading scale in prompt</div>
+      <div class="nd" style="font-size:0.7rem;margin-top:4px;">Example: "Rate this response 1–5 for: accuracy, completeness, clarity. Justify each score." Without rubrics, scores are unreliable.</div>
+    </div>
+  </div>`;
+}
+
+const RETRY_STEPS = [
+  {title:"Define tool schema for structured output",color:"#4ade80",border:"#22c55e",
+   desc:"Instead of asking Claude for JSON prose and parsing it, define a tool with the exact JSON schema you need. Force Claude to call it with tool_choice: 'tool'. The tool never needs to execute — the arguments ARE your structured output.",
+   code:`tool = {\n  "name": "extract_order",\n  "description": "Extract order details from text",\n  "input_schema": {\n    "type": "object",\n    "properties": {\n      "order_id": {"type": "string"},\n      "amount":   {"type": "number"},\n      "status":   {"type": "string",\n                   "enum": ["pending","shipped","delivered"]}\n    },\n    "required": ["order_id", "amount"]\n    # status is optional → prevents hallucination\n  }\n}`,
+   active:["rn-schema"], arrows:[]},
+  {title:"Claude generates tool_use block",color:"#818cf8",border:"#6366f1",
+   desc:"With tool_choice forced to this tool, Claude generates a tool_use block. The 'input' field of that block is your structured JSON. You extract it directly — the tool never needs to actually execute anything.",
+   code:`resp = client.messages.create(\n  model="claude-opus-4-8",\n  tools=[tool],\n  tool_choice={"type":"tool","name":"extract_order"},\n  messages=[{"role":"user","content":text}]\n)\n# Extract structured data from tool call:\ndata = resp.content[0].input\n# {"order_id": "ORD-123", "amount": 99.99}`,
+   active:["rn-claude"], arrows:["ra1"]},
+  {title:"Validate against schema",color:"#7dd3fc",border:"#38bdf8",
+   desc:"Run the output through a JSON schema validator. This catches missing required fields, wrong types, or out-of-enum values. If validation passes, return the result. If it fails, inject the error back into the conversation.",
+   code:`import jsonschema\ntry:\n    jsonschema.validate(data, schema)\n    return data  # ← valid, done\nexcept jsonschema.ValidationError as e:\n    # Failed — inject error and retry\n    error_msg = f"Validation failed: {e.message}"`,
+   active:["rn-valid"], arrows:["ra2"]},
+  {title:"PASS — valid output returned",color:"#4ade80",border:"#22c55e",
+   desc:"Validation passes. Return the structured data to the caller. The retry loop exits. This is the happy path — typically achieved on first try with a well-designed schema.",
+   code:`# Happy path — first attempt succeeds\ndata = resp.content[0].input\njsonschema.validate(data, schema)  # passes\nreturn data\n# {"order_id": "ORD-123", "amount": 99.99, "status": "shipped"}`,
+   active:["rn-pass"], arrows:["ra-pass"]},
+  {title:"FAIL — inject error, retry with context",color:"#f87171",border:"#ef4444",
+   desc:"Validation fails. The error message is appended to the conversation as a user message explaining WHAT was wrong. This is not a blind retry — Claude reads the specific validation error and corrects only the failing fields.",
+   code:`# Feed validation error back to the model\nmessages.append({"role":"assistant","content":resp.content})\nmessages.append({"role":"user","content":\n  f"Your output failed validation: {error_msg}\\n"\n  f"Please fix and call extract_order again."\n})\n# Loop continues — model now knows what to fix`,
+   active:["rn-fail","rn-max"], arrows:["ra-fail"]},
+];
+
+function clearRetry(){['rn-schema','rn-claude','rn-valid','rn-pass','rn-fail','rn-max'].forEach(id=>{const el=document.getElementById(id);if(el){el.classList.remove('active','dim');}});['ra1','ra2','ra-pass','ra-fail'].forEach(id=>{const el=document.getElementById(id);if(el){el.classList.remove('lit-g','lit-r','lit-b','lit-a');}});const rl=document.getElementById('retryLoop');if(rl)rl.classList.remove('show');}
+
+function switchMode(m){
+  mode=m;step=0;
+  ['t1','t2','t3'].forEach((id,i)=>document.getElementById(id).classList.toggle('active',i===['retry','batch','fewshot'].indexOf(m)));
+  const p=document.getElementById('flowPanel');
+  if(m==='retry') p.innerHTML=buildRetryPanel();
+  else if(m==='batch') p.innerHTML=buildBatchPanel();
+  else p.innerHTML=buildFewshotPanel();
+  document.getElementById('phaseTitle').textContent='Press "Next Step" to begin';
+  document.getElementById('phaseTitle').style.color='#fbbf24';
+  document.getElementById('phaseDesc').textContent=m==='retry'?'Step through the self-healing structured output loop.':m==='batch'?'Compare sync API vs Batch API.':'Browse few-shot and self-eval best practices.';
+  document.getElementById('phaseCode').style.display='none';
+  document.getElementById('btnNext').disabled=false;
+  document.getElementById('stepCtr').textContent='Step 0';
+}
+
+document.getElementById('btnNext').addEventListener('click',()=>{
+  if(mode==='retry'){
+    if(step>=RETRY_STEPS.length) return;
+    const s=RETRY_STEPS[step];
+    clearRetry();
+    s.active.forEach(id=>{const el=document.getElementById(id);if(el){el.classList.remove('dim');el.classList.add('active');}});
+    ['rn-schema','rn-claude','rn-valid','rn-pass','rn-fail','rn-max'].forEach(id=>{if(!s.active.includes(id)){const el=document.getElementById(id);if(el)el.classList.add('dim');}});
+    if(s.arrows.includes('ra1')){const el=document.getElementById('ra1');if(el)el.classList.add('lit-g');}
+    if(s.arrows.includes('ra2')){const el=document.getElementById('ra2');if(el)el.classList.add('lit-b');}
+    if(s.arrows.includes('ra-pass')){const el=document.getElementById('ra-pass');if(el)el.classList.add('lit-g');}
+    if(s.arrows.includes('ra-fail')){const el=document.getElementById('ra-fail');if(el)el.classList.add('lit-r');const rl=document.getElementById('retryLoop');if(rl)rl.classList.add('show');}
+    document.getElementById('phaseTitle').textContent=s.title;document.getElementById('phaseTitle').style.color=s.color;
+    document.getElementById('infoCard').style.borderColor=s.border;
+    document.getElementById('phaseDesc').textContent=s.desc;
+    const ce=document.getElementById('phaseCode');ce.style.display='block';ce.textContent=s.code;
+    step++;document.getElementById('stepCtr').textContent=`Step ${step} of ${RETRY_STEPS.length}`;document.getElementById('btnNext').disabled=step>=RETRY_STEPS.length;
+  }
+});
+document.getElementById('btnReset').addEventListener('click',()=>switchMode(mode));
+document.getElementById('flowPanel').innerHTML=buildRetryPanel();
+</script>
+<footer style="text-align:center;margin-top:32px;font-size:0.72rem;color:#334155;padding-bottom:20px;">CCA-F Study Kit · Created by <a href="https://www.linkedin.com/in/sarang-acharya-87577711/" target="_blank" style="color:#fb923c;text-decoration:none;">Sarang Acharya</a> · <a href="mailto:sarangacharya@gmail.com" style="color:#fb923c;text-decoration:none;">sarangacharya@gmail.com</a></footer>
+</body>
+</html>

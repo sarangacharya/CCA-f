@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CCA-F: The Agentic Loop</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0f1117;
+    color: #e2e8f0;
+    min-height: 100vh;
+    padding: 24px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  header h1 { font-size: 1.5rem; color: #a78bfa; letter-spacing: 0.05em; }
+  header p  { font-size: 0.85rem; color: #64748b; margin-top: 4px; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  /* ── Loop diagram ── */
+  .loop-panel {
+    background: #1e2130;
+    border-radius: 16px;
+    padding: 28px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .node {
+    width: 160px;
+    padding: 14px 10px;
+    border-radius: 12px;
+    text-align: center;
+    border: 2px solid transparent;
+    transition: all 0.4s ease;
+    position: relative;
+    z-index: 1;
+  }
+  .node .label  { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.6; }
+  .node .title  { font-size: 1.1rem; font-weight: 700; margin: 4px 0 2px; }
+  .node .detail { font-size: 0.72rem; opacity: 0.7; line-height: 1.4; }
+
+  .node.think  { background: #1a1f3a; border-color: #6366f1; }
+  .node.act    { background: #1a2a1a; border-color: #22c55e; }
+  .node.observe{ background: #2a1a1a; border-color: #f59e0b; }
+
+  .node.active.think  { background: #2d2f6e; border-color: #818cf8; box-shadow: 0 0 24px #6366f188; }
+  .node.active.act    { background: #1a3a1a; border-color: #4ade80; box-shadow: 0 0 24px #22c55e88; }
+  .node.active.observe{ background: #3a2a1a; border-color: #fbbf24; box-shadow: 0 0 24px #f59e0b88; }
+
+  .node.done { opacity: 0.4; }
+
+  /* arrows between nodes */
+  .arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    margin: 4px 0;
+  }
+  .arrow .line {
+    width: 2px;
+    height: 22px;
+    background: #334155;
+    transition: background 0.4s;
+  }
+  .arrow .tip {
+    width: 0; height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 8px solid #334155;
+    transition: border-top-color 0.4s;
+  }
+  .arrow .tag {
+    font-size: 0.65rem;
+    color: #475569;
+    margin-top: 2px;
+    transition: color 0.4s;
+  }
+
+  .arrow.lit .line { background: #6366f1; }
+  .arrow.lit .tip  { border-top-color: #6366f1; }
+  .arrow.lit .tag  { color: #818cf8; }
+
+  .arrow.lit.green .line { background: #22c55e; }
+  .arrow.lit.green .tip  { border-top-color: #22c55e; }
+  .arrow.lit.green .tag  { color: #4ade80; }
+
+  .arrow.lit.amber .line { background: #f59e0b; }
+  .arrow.lit.amber .tip  { border-top-color: #f59e0b; }
+  .arrow.lit.amber .tag  { color: #fbbf24; }
+
+  /* loop-back arrow */
+  .loopback {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    margin-top: 6px;
+    padding-right: 16px;
+    font-size: 0.65rem;
+    color: #475569;
+    gap: 6px;
+    transition: color 0.4s;
+  }
+  .loopback svg { flex-shrink: 0; }
+  .loopback.lit { color: #f59e0b; }
+  .loopback.lit svg path,
+  .loopback.lit svg polyline { stroke: #f59e0b; }
+
+  /* exit path */
+  .exit-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 0.72rem;
+    color: #475569;
+    transition: color 0.4s;
+  }
+  .exit-row .exit-box {
+    background: #1e2130;
+    border: 1px dashed #334155;
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 0.72rem;
+    transition: all 0.4s;
+  }
+  .exit-row.lit { color: #a78bfa; }
+  .exit-row.lit .exit-box { border-color: #a78bfa; color: #a78bfa; }
+
+  /* ── Right panel ── */
+  .right-panel { display: flex; flex-direction: column; gap: 16px; }
+
+  .info-box {
+    background: #1e2130;
+    border-radius: 12px;
+    padding: 18px 20px;
+    min-height: 130px;
+    border-left: 4px solid #334155;
+    transition: border-color 0.4s;
+  }
+  .info-box h3 { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.5; margin-bottom: 8px; }
+  .info-box .phase-name { font-size: 1.2rem; font-weight: 700; margin-bottom: 6px; transition: color 0.4s; }
+  .info-box .phase-desc { font-size: 0.82rem; line-height: 1.6; color: #94a3b8; }
+  .info-box .phase-code {
+    margin-top: 10px;
+    background: #0f1117;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.75rem;
+    color: #7dd3fc;
+    line-height: 1.5;
+  }
+
+  /* message history */
+  .history-box {
+    background: #1e2130;
+    border-radius: 12px;
+    padding: 18px 20px;
+    flex: 1;
+  }
+  .history-box h3 { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.5; margin-bottom: 10px; }
+  .msg-list { display: flex; flex-direction: column; gap: 6px; min-height: 80px; }
+  .msg {
+    font-size: 0.75rem;
+    padding: 6px 10px;
+    border-radius: 6px;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.4s, transform 0.4s;
+    line-height: 1.4;
+  }
+  .msg.show { opacity: 1; transform: translateY(0); }
+  .msg.user     { background: #1a2a3a; border-left: 3px solid #38bdf8; color: #7dd3fc; }
+  .msg.assistant{ background: #1a2a1a; border-left: 3px solid #22c55e; color: #86efac; }
+  .msg.tool_use { background: #2a1a3a; border-left: 3px solid #a78bfa; color: #c4b5fd; }
+  .msg.tool_result{ background: #2a2a1a; border-left: 3px solid #f59e0b; color: #fcd34d; }
+
+  /* controls */
+  .controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 8px;
+  }
+  button {
+    padding: 10px 24px;
+    border-radius: 8px;
+    border: none;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  #btnNext {
+    background: #6366f1;
+    color: #fff;
+  }
+  #btnNext:hover { background: #818cf8; }
+  #btnNext:disabled { background: #334155; color: #64748b; cursor: default; }
+  #btnReset {
+    background: #1e2130;
+    color: #94a3b8;
+    border: 1px solid #334155;
+  }
+  #btnReset:hover { background: #2d3748; }
+
+  .step-counter {
+    text-align: center;
+    font-size: 0.75rem;
+    color: #475569;
+    margin-top: 4px;
+  }
+
+  /* exam tip */
+  .tip-bar {
+    max-width: 1000px;
+    margin: 20px auto 0;
+    background: #1a1f3a;
+    border: 1px solid #6366f1;
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 0.78rem;
+    color: #a5b4fc;
+    line-height: 1.5;
+  }
+  .tip-bar strong { color: #c7d2fe; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>CCA-F · D1 · The Agentic Loop</h1>
+  <p>Think → Act → Observe · Step through each phase to see what happens</p>
+</header>
+
+<div class="layout">
+
+  <!-- LEFT: loop diagram -->
+  <div class="loop-panel">
+
+    <div class="node think" id="nodeThink">
+      <div class="label">Phase 1</div>
+      <div class="title">Think</div>
+      <div class="detail">client.messages.create()<br>reads full message history</div>
+    </div>
+
+    <div class="arrow" id="arrowTA">
+      <div class="line"></div>
+      <div class="tip"></div>
+      <div class="tag">stop_reason == "tool_use"</div>
+    </div>
+
+    <div class="node act" id="nodeAct">
+      <div class="label">Phase 2</div>
+      <div class="title">Act</div>
+      <div class="detail">Your code executes the tool<br>Claude cannot run tools itself</div>
+    </div>
+
+    <div class="arrow green" id="arrowAO">
+      <div class="line"></div>
+      <div class="tip"></div>
+      <div class="tag">append tool_result</div>
+    </div>
+
+    <div class="node observe" id="nodeObserve">
+      <div class="label">Phase 3</div>
+      <div class="title">Observe</div>
+      <div class="detail">tool_result block added<br>to messages as user turn</div>
+    </div>
+
+    <div class="loopback" id="loopback">
+      <svg width="60" height="28" viewBox="0 0 60 28" fill="none">
+        <path d="M 50 4 Q 58 4 58 14 Q 58 24 50 24 L 10 24" stroke="#334155" stroke-width="1.5" fill="none"/>
+        <polyline points="14,20 8,24 14,28" stroke="#334155" stroke-width="1.5" fill="none"/>
+      </svg>
+      loop back → Think
+    </div>
+
+    <div class="exit-row" id="exitRow">
+      <span>stop_reason == "end_turn"</span>
+      <span>→</span>
+      <div class="exit-box">exit loop ✓</div>
+    </div>
+
+    <div style="margin-top:16px; font-size:0.68rem; color:#475569; text-align:center;">
+      MAX_ITERATIONS cap guards against infinite loops
+    </div>
+
+  </div>
+
+  <!-- RIGHT: info + history -->
+  <div class="right-panel">
+
+    <div class="info-box" id="infoBox">
+      <h3>Current Phase</h3>
+      <div class="phase-name" id="phaseName">Press "Next Step" to begin</div>
+      <div class="phase-desc" id="phaseDesc">Walk through the loop one step at a time. Watch the message history build up on the left and see how stop_reason controls the flow.</div>
+      <div class="phase-code" id="phaseCode" style="display:none"></div>
+    </div>
+
+    <div class="history-box">
+      <h3>Message History (messages[ ])</h3>
+      <div class="msg-list" id="msgList">
+        <div style="font-size:0.75rem; color:#475569; font-style:italic;">No messages yet — history builds as you step through</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="btnNext">Next Step →</button>
+      <button id="btnReset">Reset</button>
+    </div>
+    <div class="step-counter" id="stepCounter">Step 0 of 7</div>
+
+  </div>
+</div>
+
+<div class="tip-bar">
+  <strong>Exam trap:</strong> "tool_use" in <code>stop_reason</code> means Claude is <em>requesting</em> a tool call — it has not executed anything. Your application drives the loop. The model is stateless; it re-reads the entire <code>messages</code> list on every <code>create()</code> call.
+</div>
+
+<script>
+const steps = [
+  {
+    phase: "Setup",
+    color: "#a78bfa",
+    borderColor: "#a78bfa",
+    name: "Initial User Message",
+    desc: "The user sends a query. Your application creates the first entry in the messages list. The loop hasn't started yet.",
+    code: `messages = [\n  {"role": "user", "content":\n   "What's the weather in Seattle?"}\n]`,
+    msg: { role: "user", cls: "user", text: "user → \"What's the weather in Seattle?\"" },
+    activate: [],
+    arrows: []
+  },
+  {
+    phase: "Think",
+    color: "#818cf8",
+    borderColor: "#6366f1",
+    name: "Think — client.messages.create()",
+    desc: "Claude reads the full message history and decides what to do next. It returns a response with stop_reason = \"tool_use\" because it needs the get_weather tool.",
+    code: `resp = client.messages.create(\n  model="claude-opus-4-8",\n  tools=tools,\n  messages=messages\n)\n# resp.stop_reason == "tool_use"`,
+    msg: { role: "assistant (tool_use)", cls: "tool_use", text: "assistant → tool_use: get_weather({location: \"Seattle\"})" },
+    activate: ["nodeThink"],
+    arrows: []
+  },
+  {
+    phase: "Act",
+    color: "#4ade80",
+    borderColor: "#22c55e",
+    name: "Act — your code runs the tool",
+    desc: "stop_reason == \"tool_use\" triggers the Act phase. Your application (not Claude) executes get_weather(\"Seattle\") and captures the result.",
+    code: `if resp.stop_reason == "tool_use":\n  result = run_tool(\n    "get_weather",\n    {"location": "Seattle"}\n  )\n  # result = "62°F, partly cloudy"`,
+    msg: null,
+    activate: ["nodeAct"],
+    arrows: ["arrowTA"]
+  },
+  {
+    phase: "Observe",
+    color: "#fbbf24",
+    borderColor: "#f59e0b",
+    name: "Observe — append tool_result",
+    desc: "The tool result is appended as a user-role message containing a tool_result block. The tool_use_id links it back to the original request. This is how Claude \"sees\" what the tool returned.",
+    code: `messages.append({\n  "role": "user",\n  "content": [{\n    "type": "tool_result",\n    "tool_use_id": block.id,\n    "content": "62°F, partly cloudy"\n  }]\n})`,
+    msg: { role: "user (tool_result)", cls: "tool_result", text: "user → tool_result: \"62°F, partly cloudy\" [tool_use_id correlated]" },
+    activate: ["nodeObserve"],
+    arrows: ["arrowAO"]
+  },
+  {
+    phase: "Think",
+    color: "#818cf8",
+    borderColor: "#6366f1",
+    name: "Think again — second create() call",
+    desc: "The loop calls client.messages.create() again with the full updated history. Claude now reads the tool result and decides it has enough to answer. stop_reason = \"end_turn\".",
+    code: `# Loop back to Think\nresp = client.messages.create(\n  model="claude-opus-4-8",\n  tools=tools,\n  messages=messages  # full history\n)\n# resp.stop_reason == "end_turn"`,
+    msg: { role: "assistant (end_turn)", cls: "assistant", text: "assistant → \"It's currently 62°F and partly cloudy in Seattle.\"" },
+    activate: ["nodeThink"],
+    arrows: ["loopback"]
+  },
+  {
+    phase: "Exit",
+    color: "#a78bfa",
+    borderColor: "#a78bfa",
+    name: "end_turn — loop exits",
+    desc: "stop_reason == \"end_turn\" means Claude has produced a final answer. The loop breaks. The last assistant message is the response delivered to the user.",
+    code: `if resp.stop_reason == "end_turn":\n    break  # ← loop exits here\n\n# Final answer is in resp.content`,
+    msg: null,
+    activate: [],
+    arrows: ["exitRow"]
+  },
+  {
+    phase: "Safety",
+    color: "#f87171",
+    borderColor: "#ef4444",
+    name: "MAX_ITERATIONS — the safety cap",
+    desc: "If the loop runs out of iterations before end_turn fires, the else branch executes. This is the cost seatbelt — without it, a runaway agent could loop indefinitely burning tokens.",
+    code: `for turn in range(MAX_ITERATIONS):\n    ...\nelse:\n    # loop exhausted — safety exit\n    raise RuntimeError(\n      "loop exhausted without end_turn"\n    )`,
+    msg: null,
+    activate: [],
+    arrows: []
+  }
+];
+
+let step = 0;
+const allNodes = ["nodeThink", "nodeAct", "nodeObserve"];
+const allArrows = ["arrowTA", "arrowAO", "loopback", "exitRow"];
+
+function getEl(id) { return document.getElementById(id); }
+
+function resetHighlights() {
+  allNodes.forEach(id => {
+    const el = getEl(id);
+    el.classList.remove("active", "done");
+  });
+  allArrows.forEach(id => {
+    const el = getEl(id);
+    if (el) el.classList.remove("lit", "green", "amber");
+  });
+  getEl("infoBox").style.borderColor = "#334155";
+}
+
+function applyStep(s) {
+  resetHighlights();
+
+  // highlight nodes
+  s.activate.forEach(id => {
+    getEl(id).classList.add("active");
+  });
+
+  // dim nodes not active
+  allNodes.forEach(id => {
+    if (!s.activate.includes(id)) {
+      const el = getEl(id);
+      el.classList.add("done");
+    }
+  });
+
+  // arrows
+  s.arrows.forEach(id => {
+    const el = getEl(id);
+    if (!el) return;
+    if (id === "arrowAO") { el.classList.add("lit", "green"); }
+    else if (id === "loopback") { el.classList.add("lit", "amber"); }
+    else if (id === "exitRow") { el.classList.add("lit"); }
+    else { el.classList.add("lit"); }
+  });
+
+  // info box
+  getEl("infoBox").style.borderColor = s.borderColor;
+  getEl("phaseName").style.color = s.color;
+  getEl("phaseName").textContent = s.name;
+  getEl("phaseDesc").textContent = s.desc;
+  const codeEl = getEl("phaseCode");
+  codeEl.style.display = "block";
+  codeEl.textContent = s.code;
+
+  // message
+  if (s.msg) {
+    const list = getEl("msgList");
+    // clear placeholder
+    const placeholder = list.querySelector("div[style]");
+    if (placeholder) placeholder.remove();
+
+    const div = document.createElement("div");
+    div.className = `msg ${s.msg.cls}`;
+    div.textContent = s.msg.text;
+    list.appendChild(div);
+    requestAnimationFrame(() => div.classList.add("show"));
+  }
+
+  // counter
+  getEl("stepCounter").textContent = `Step ${step} of ${steps.length}`;
+  getEl("btnNext").disabled = step >= steps.length;
+}
+
+getEl("btnNext").addEventListener("click", () => {
+  if (step >= steps.length) return;
+  applyStep(steps[step]);
+  step++;
+});
+
+getEl("btnReset").addEventListener("click", () => {
+  step = 0;
+  resetHighlights();
+  allNodes.forEach(id => getEl(id).classList.remove("active","done"));
+  getEl("phaseName").textContent = "Press \"Next Step\" to begin";
+  getEl("phaseName").style.color = "#e2e8f0";
+  getEl("phaseDesc").textContent = "Walk through the loop one step at a time. Watch the message history build up and see how stop_reason controls the flow.";
+  getEl("phaseCode").style.display = "none";
+  getEl("infoBox").style.borderColor = "#334155";
+  getEl("msgList").innerHTML = '<div style="font-size:0.75rem; color:#475569; font-style:italic;">No messages yet — history builds as you step through</div>';
+  getEl("stepCounter").textContent = `Step 0 of ${steps.length}`;
+  getEl("btnNext").disabled = false;
+});
+</script>
+<footer style="text-align:center;margin-top:32px;font-size:0.72rem;color:#334155;padding-bottom:20px;">CCA-F Study Kit · Created by <a href="https://www.linkedin.com/in/sarang-acharya-87577711/" target="_blank" style="color:#fb923c;text-decoration:none;">Sarang Acharya</a> · <a href="mailto:sarangacharya@gmail.com" style="color:#fb923c;text-decoration:none;">sarangacharya@gmail.com</a></footer>
+</body>
+</html>
